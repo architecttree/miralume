@@ -4,7 +4,7 @@
 
 名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
 
-> まだ npm には公開していません。ライセンスも未定です。
+> まだ npm には公開していません。
 
 ## 使い方
 
@@ -54,3 +54,12 @@ Node 24 を使います。
 npm ci
 npm run check   # lint、型検査、テスト、ビルド
 ```
+
+## ライセンス
+
+次のどちらかを選んで利用できます。
+
+- Apache License, Version 2.0（[LICENSE-APACHE](LICENSE-APACHE)）
+- MIT License（[LICENSE-MIT](LICENSE-MIT)）
+
+明示的に別の意思表示をしない限り、このリポジトリに提出されたコントリビューションは、Apache-2.0 ライセンスの定義に従い、追加の条件なしに上記と同じデュアルライセンスで提供されるものとします。
