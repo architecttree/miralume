@@ -16,7 +16,6 @@ import {
 } from "./motion.ts";
 import { Sheet } from "./Sheet.tsx";
 import {
-  ARC_GAP,
   arcPath,
   railLayout,
   sightGeometry,
@@ -166,7 +165,7 @@ export function Sight({
       >
         {g.ring && <Ring g={g} />}
         {g.ring && children && (
-          <svg className="sight-decoration">{children(g)}</svg>
+          <svg className="sight-decoration">{children(g, open)}</svg>
         )}
         {(["right", "left"] as const).map((side) => {
           const button = side === "right" ? right : left;
@@ -236,7 +235,7 @@ export function Sight({
 }
 
 function Ring({ g }: { g: SightGeometry }) {
-  const arc = g.r + ARC_GAP;
+  const { arc } = g;
   const tick = (deg: number) => {
     const a = (deg * Math.PI) / 180;
     const p = (r: number) => ({

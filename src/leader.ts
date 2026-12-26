@@ -1,4 +1,4 @@
-import { ARC_GAP, type SightGeometry } from "./geometry.ts";
+import type { SightGeometry } from "./geometry.ts";
 
 /** The leader line of the target sight: a
  * short diagonal from just outside the sight's arc, then a flat run with
@@ -68,7 +68,7 @@ export function leaderGeometry(
     narrow ? MAX_RUN_NARROW : MAX_RUN,
   );
   const diagonal = narrow ? DIAGONAL_NARROW : DIAGONAL;
-  const from = g.r + ARC_GAP + OFF_ARC;
+  const from = g.arc + OFF_ARC;
   const rise = (LEADER_ANGLE * Math.PI) / 180;
   const below = Math.max(
     label.lines > 0 ? DOC_GAP + label.lines * DOC_LINE : 0,

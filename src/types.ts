@@ -86,5 +86,9 @@ export type SightLabels = {
   form?: SightFormLabels;
 };
 
-/** Draws more round the sight, given where its ring is. */
-export type SightDecoration = (g: SightGeometry) => React.ReactNode;
+/** Draws more round the sight, given where its ring and arc are, and the
+ * side whose menu or form is open, if one is. */
+export type SightDecoration = (
+  g: SightGeometry,
+  open: "left" | "right" | null,
+) => React.ReactNode;

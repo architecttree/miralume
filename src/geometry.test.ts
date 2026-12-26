@@ -15,6 +15,7 @@ test("the ring circles the node's corners, with a button on each side", () => {
   expect(g.cx).toBe(180);
   expect(g.cy).toBe(160);
   expect(g.r).toBe(100 + 14);
+  expect(g.arc).toBe(g.r + ARC_GAP);
   expect(g.ring).toBe(true);
   expect(g.right).toEqual({ x: 180 + 114, y: 160 });
   expect(g.left).toEqual({ x: 180 - 114, y: 160 });

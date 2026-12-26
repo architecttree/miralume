@@ -11,6 +11,7 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 - **文言は受け取る**: `labels` などで渡す。`data-tour` のような属性は、ボタンや項目の `data` で渡す。
 - **CSS は 1 つのファイル**: `styles.css` をアプリの CSS の後に読む。
 - **ファイル名は大文字・小文字だけの違いにしない**: `dist/` に `sight.js` と `Sight.js` が並ぶと、macOS と Windows で片方が消えるため。
+- **ライセンスは juiz と同じ `MIT OR Apache-2.0`**: juiz が画面を同梱して配るときに、条件がそろうため。
 - **`dist/` は git に入れない**: `prepare` で作る。
 
 ## 中身
@@ -24,13 +25,13 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 | `usePresence`、`useLeaveGhost` など | `src/motion.ts` |
 | 配色と見た目 | `styles.css` |
 
-`Sight` の子に関数を渡すと、輪の中心と半径を受け取って SVG を重ねられる。
+`Sight` の子に関数を渡すと、輪の中心（`cx`・`cy`）と半径（`r`）、外側の弧の半径（`arc`）、開いているメニューかフォームの側（`"left"`・`"right"`・`null`）を受け取って SVG を重ねられる。
 
 ## 進め方
 
 1. ArchitectTree の中で切り離す（済み）。
 2. このリポジトリに移す。
 3. juiz で試す。
-4. ライセンスを決め、リポジトリと npm に公開する。それまでは `private: true`。
+4. リポジトリと npm に公開する。それまでは `private: true`。
 5. ArchitectTree と juiz を、公開した版に切り替える。
 6. 浮かぶパネル、「+」の扇、コマンドメニュー、接続線を足す。
