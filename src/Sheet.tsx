@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HudSheet } from "./HudFrame.tsx";
 import { motionAllowed, SIGHT_MENU_LEAVE_MS, useLeaveGhost } from "./motion.ts";
@@ -25,6 +25,7 @@ export function Sheet({
     motionAllowed,
   );
   const fit = useVisualViewport();
+  const [themed] = useState(pageHasColors);
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
       sheet.current = el;
@@ -36,7 +37,7 @@ export function Sheet({
   return createPortal(
     <div
       ref={setRef}
-      className={`sight-sheet-backdrop${clear ? " sight-sheet-backdrop-clear" : ""}`}
+      className={`sight-sheet-backdrop${themed ? " sight-sheet-backdrop-themed" : ""}${clear ? " sight-sheet-backdrop-clear" : ""}`}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -45,6 +46,16 @@ export function Sheet({
       <HudSheet>{children}</HudSheet>
     </div>,
     document.body,
+  );
+}
+
+/** Whether the page itself, not only a canvas on it, has miralume's colors:
+ * its own future look, or an app's that sets the same variables. */
+function pageHasColors() {
+  return (
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--neon")
+      .trim() !== ""
   );
 }
 

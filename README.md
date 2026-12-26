@@ -37,6 +37,8 @@ import "miralume/styles.css";
 
 配色は、`<html data-theme="future">` ならページ全体に、`data-canvas="future"` ならその要素の中だけに付きます。
 
+色を変えるときは、`:root` で次の変数を**すべて**決めます: `--bg`、`--surface`、`--text`、`--muted`、`--border`、`--accent`、`--accent-text`、`--danger`、`--neon`。スマホのシートは `<body>` の直下に出るので、`:root` に `--neon` があればページの色を、なければ未来風の色を使います。
+
 | 部品 | 内容 |
 | --- | --- |
 | `Sight` | 照準。左右のボタンに操作・メニュー・フォームを割り当てる。名前と説明の引き出し線も描く |
