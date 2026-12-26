@@ -4,9 +4,15 @@
 
 名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
 
-> まだ npm には公開していません。
+A glowing look for screens over a diagram, for React: a sight round what is selected, menus wired to it, cut-corner frames and their motion.
+
+> まだ 0.x なので、使い方が変わることがあります。
 
 ## 使い方
+
+```sh
+npm install miralume
+```
 
 依存は React 19 だけです。スタイルは、アプリ自身の CSS の後に読み込みます。
 
