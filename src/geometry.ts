@@ -5,6 +5,9 @@ export type SightGeometry = {
   cy: number;
   /** The ring's radius. */
   r: number;
+  /** The radius of the 270-degree arc outside the ring: draw more round
+   * the sight outside this. */
+  arc: number;
   /** Whether the ring (and its arc) is drawn: not when it is bigger than
    * the canvas, zoomed in on the node. */
   ring: boolean;
@@ -69,14 +72,15 @@ function placeSight(
     ? Math.max(Math.hypot(rect.w, rect.h) / 2 + 6, PORT_RADIUS)
     : Math.max(Math.hypot(rect.w, rect.h) / 2 + MARGIN, MIN_RADIUS);
   const size = narrow ? 44 : 34;
-  const outer = r + ARC_GAP;
+  const arc = r + ARC_GAP;
   const ring =
-    view.w <= 0 || view.h <= 0 || (2 * outer <= view.w && 2 * outer <= view.h);
+    view.w <= 0 || view.h <= 0 || (2 * arc <= view.w && 2 * arc <= view.h);
   if (ring)
     return {
       cx,
       cy,
       r,
+      arc,
       ring,
       size,
       right: { x: cx + r, y: cy },
@@ -90,6 +94,7 @@ function placeSight(
     cx,
     cy,
     r,
+    arc,
     ring,
     size,
     right: { x: clamp(cx + r, half, view.w - half), y },
@@ -204,7 +209,7 @@ export function panelPlace(
   const mid = level + size.h / 2;
   const leftX = g.left.x - half - gap - size.w;
   const rightX = g.right.x + half + gap;
-  const outer = g.r + ARC_GAP + 12;
+  const outer = g.arc + 12;
   const belowY = g.cy + outer;
   const aboveY = g.cy - outer - size.h;
   const fitsX = (x: number) =>

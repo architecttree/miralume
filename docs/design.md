@@ -24,7 +24,7 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 | `usePresence`、`useLeaveGhost` など | `src/motion.ts` |
 | 配色と見た目 | `styles.css` |
 
-`Sight` の子に関数を渡すと、輪の中心と半径を受け取って SVG を重ねられる。
+`Sight` の子に関数を渡すと、輪の中心（`cx`・`cy`）と半径（`r`）、外側の弧の半径（`arc`）、開いているメニューかフォームの側（`"left"`・`"right"`・`null`）を受け取って SVG を重ねられる。
 
 ## 進め方
 
