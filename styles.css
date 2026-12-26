@@ -3,10 +3,11 @@
 
 /* The basic colors: for a whole page (data-theme on <html>), or only for a
    canvas on a page of another look. A sheet is put on <body>, outside the
-   canvas it belongs to. */
+   canvas it belongs to: it takes the page's colors where <html> has them
+   (Sheet.tsx looks for --neon there), and has these where it has not. */
 :root[data-theme="future"],
 [data-canvas="future"],
-.sight-sheet-backdrop {
+.sight-sheet-backdrop:not(.sight-sheet-backdrop-themed) {
   --bg: #05070f;
   --surface: #0a1020;
   --text: #c9f6ff;
@@ -932,7 +933,11 @@ form.sight-sheet input {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(4 9 20 / 0.88);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--surface) 35%, var(--bg)) 88%,
+    transparent
+  );
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   clip-path: polygon(

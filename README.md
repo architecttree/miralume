@@ -4,9 +4,15 @@
 
 名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
 
-> まだ npm には公開していません。
+A glowing look for screens over a diagram, for React: a sight round what is selected, menus wired to it, cut-corner frames and their motion.
+
+> まだ 0.x なので、使い方が変わることがあります。
 
 ## 使い方
+
+```sh
+npm install miralume
+```
 
 依存は React 19 だけです。スタイルは、アプリ自身の CSS の後に読み込みます。
 
@@ -36,6 +42,8 @@ import "miralume/styles.css";
 ```
 
 配色は、`<html data-theme="future">` ならページ全体に、`data-canvas="future"` ならその要素の中だけに付きます。
+
+色を変えるときは、`:root` で次の変数を**すべて**決めます: `--bg`、`--surface`、`--text`、`--muted`、`--border`、`--accent`、`--accent-text`、`--danger`、`--neon`。スマホのシートは `<body>` の直下に出るので、`:root` に `--neon` があればページの色を、なければ未来風の色を使います。
 
 | 部品 | 内容 |
 | --- | --- |

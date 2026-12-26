@@ -1,13 +1,15 @@
 {
   "name": "miralume",
-  "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A glowing look for screens over a diagram: sight, wired menus, panel frames and their motion, for React",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/architecttree/miralume.git"
   },
+  "homepage": "https://github.com/architecttree/miralume#readme",
+  "bugs": "https://github.com/architecttree/miralume/issues",
+  "keywords": ["react", "diagram", "hud", "neon", "ui"],
   "type": "module",
   "sideEffects": ["*.css"],
   "exports": {
