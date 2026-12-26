@@ -1,0 +1,56 @@
+# miralume
+
+図の上に重ねる、光る線の UI 部品です（React 用）。選んだ要素を囲む照準、照準から線でつながるメニュー、角を切った枠、開閉の動きと、その配色をまとめています。
+
+名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
+
+> まだ npm には公開していません。ライセンスも未定です。
+
+## 使い方
+
+依存は React 19 だけです。スタイルは、アプリ自身の CSS の後に読み込みます。
+
+```tsx
+import { Sight } from "miralume";
+import "miralume/styles.css";
+
+// 図と同じ大きさの、position を指定した箱の中に置く。
+<div data-canvas="future" style={{ position: "relative", width: 1000, height: 800 }}>
+  <Sight
+    id="node-1"
+    rect={{ x: 400, y: 300, w: 160, h: 80 }} // 囲む場所（画面上の座標）
+    view={{ w: 1000, h: 800 }} // 図の大きさ
+    title={{ name: "Camera", doc: "Takes pictures" }}
+    right={{
+      kind: "menu",
+      label: "つなぐ",
+      title: "つなぐ",
+      icon: "M5 12h14", // 24 x 24 の SVG のパス
+      items: [{ key: "push", label: "push" }],
+      onPick: (key) => console.log(key),
+    }}
+    narrow={false} // スマホの幅なら true
+    labels={{ sight: "選択中" }}
+  />
+</div>;
+```
+
+配色は、`<html data-theme="future">` ならページ全体に、`data-canvas="future"` ならその要素の中だけに付きます。
+
+| 部品 | 内容 |
+| --- | --- |
+| `Sight` | 照準。左右のボタンに操作・メニュー・フォームを割り当てる。名前と説明の引き出し線も描く |
+| `Sheet`、`Drum` | スマホで下から出るシート、回して選ぶ型の一覧 |
+| `HudFrame`、`HudSheet` | 角を切った枠 |
+| `usePresence`、`useLeaveGhost`、`leaveGhost`、`motionAllowed` | 消えるときの動き |
+
+設計の考え方は [docs/design.md](docs/design.md) にあります。
+
+## 開発
+
+Node 24 を使います。
+
+```sh
+npm ci
+npm run check   # lint、型検査、テスト、ビルド
+```

@@ -1,0 +1,1005 @@
+/* miralume: a glowing look for screens over a diagram, for React apps.
+   Load it after the app's own styles. */
+
+/* The basic colors: for a whole page (data-theme on <html>), or only for a
+   canvas on a page of another look. A sheet is put on <body>, outside the
+   canvas it belongs to. */
+:root[data-theme="future"],
+[data-canvas="future"],
+.sight-sheet-backdrop {
+  --bg: #05070f;
+  --surface: #0a1020;
+  --text: #c9f6ff;
+  --muted: #7aa6b8;
+  --border: #1c3a52;
+  --accent: #22e4ff;
+  --accent-text: #021018;
+  --danger: #ff4f8b;
+  --neon: #22e4ff;
+}
+
+/* More drawn round the ring by the app (Sight's children). */
+.sight-decoration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.target-sight {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  --sight: var(--accent);
+}
+
+.target-sight {
+  --sight: var(--neon);
+}
+
+.sight-ring,
+.sight-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sight-circle,
+.sight-dashes,
+.sight-arc {
+  fill: none;
+  stroke: var(--sight);
+}
+
+.sight-circle {
+  stroke-width: 1.6;
+}
+
+.sight-dashes {
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 3 9;
+  animation: sight-turn 24s linear infinite;
+}
+
+.sight-tick {
+  stroke: var(--sight);
+  stroke-width: 2;
+}
+
+.sight-arc {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sight-arc-end {
+  stroke: var(--text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* The sight's leader line: the name above
+   it, the description below, written out by the sight. */
+.sight-leader {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  --sight: var(--accent);
+}
+
+.sight-leader {
+  --sight: var(--neon);
+}
+
+.sight-leader-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sight-leader-line,
+.sight-leader-tick {
+  fill: none;
+  stroke: var(--sight);
+  stroke-width: 1.5;
+}
+
+.sight-leader-dot {
+  fill: var(--sight);
+}
+
+.sight-leader-wire {
+  filter: drop-shadow(0 0 3px var(--neon));
+}
+
+.sight-leader .sight-leader-name,
+.sight-leader .sight-leader-doc {
+  position: absolute;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.sight-leader-name {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 3px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sight-leader-doc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.sight-leader-narrow .sight-leader-doc {
+  -webkit-line-clamp: 1;
+}
+
+.sight-leader-right .sight-leader-name,
+.sight-leader-left .sight-leader-name {
+  justify-content: flex-start;
+}
+
+.sight-leader-name {
+  text-shadow: 0 0 8px var(--neon);
+}
+
+/* The button to the properties past the line's end: neon like
+   the sight's buttons. Only it takes the pointer. Written with
+   `.sight-leader button.x` to win over an app's own button styles. */
+.sight-leader button.sight-leader-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--sight);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--sight);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+.sight-leader button.sight-leader-button svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* On a phone the finger gets 44 px round the 40 px button. */
+.sight-leader-narrow button.sight-leader-button::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+}
+
+.sight-leader
+  button.sight-leader-button {
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--neon) 70%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--neon) 35%, transparent);
+}
+
+.sight-leader
+  button.sight-leader-button
+  svg {
+  filter: drop-shadow(0 0 3px var(--neon));
+}
+
+.sight-leader button.sight-leader-button:hover,
+.sight-leader button.sight-leader-button:focus-visible {
+  transform: scale(1.12);
+}
+
+/* What the browser sets the text as, for the line's length. */
+.sight-leader-measure {
+  position: absolute;
+  visibility: hidden;
+  left: 0;
+  top: 0;
+}
+
+.sight-leader-measure > * {
+  position: absolute;
+  width: max-content;
+  max-width: 260px;
+}
+
+.sight-leader-narrow .sight-leader-measure > * {
+  max-width: 180px;
+}
+
+.sight-leader-measure .sight-leader-text {
+  font-size: 0.78rem;
+}
+
+/* The head of the text as it is written, and the cursor writing it. */
+.sight-leader-hot,
+.sight-leader-glyph {
+  color: #fff;
+  text-shadow:
+    0 0 6px var(--sight),
+    0 0 12px var(--sight);
+}
+
+.sight-leader-glyph {
+  color: var(--sight);
+}
+
+.sight-leader-cursor {
+  display: inline-block;
+  flex: none;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--sight);
+  box-shadow: 0 0 8px var(--sight);
+}
+
+.sight-ring {
+  filter: drop-shadow(0 0 3px var(--neon))
+    drop-shadow(0 0 8px color-mix(in srgb, var(--neon) 55%, transparent));
+}
+
+.target-sight button.sight-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--sight);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--sight);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    transform 0.15s ease-out,
+    background 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+/* Neon like the nodes: a glowing rim and icon over the dark canvas. */
+.target-sight
+  button.sight-button {
+  box-shadow:
+    0 0 6px color-mix(in srgb, var(--neon) 70%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--neon) 35%, transparent);
+}
+
+.target-sight
+  button.sight-button
+  svg {
+  filter: drop-shadow(0 0 3px var(--neon));
+}
+
+.target-sight button.sight-button:hover,
+.target-sight button.sight-button:focus-visible {
+  transform: scale(1.1);
+  background: color-mix(in srgb, var(--sight) 18%, var(--surface));
+  outline: none;
+}
+
+.target-sight
+  button.sight-button:hover, .target-sight
+  button.sight-button:focus-visible {
+  box-shadow:
+    0 0 12px var(--neon),
+    inset 0 0 10px color-mix(in srgb, var(--neon) 55%, transparent);
+}
+
+.target-sight button.sight-button-open {
+  background: color-mix(in srgb, var(--sight) 28%, var(--surface));
+  color: var(--text);
+}
+
+/* The icons are drawn round the middle of their 24 x 24 box. */
+.target-sight button.sight-button svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sight-wire {
+  fill: none;
+  stroke: var(--sight);
+  stroke-width: 1.4;
+  stroke-dasharray: calc(var(--len) * 1px);
+  stroke-dashoffset: calc(var(--len) * 1px);
+  animation: sight-wire 0.22s ease-out var(--d) forwards;
+}
+
+.sight-wire {
+  filter: drop-shadow(0 0 3px var(--neon));
+}
+
+.sight-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.target-sight button.sight-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 0;
+  border: 1px solid var(--sight);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--text);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+  opacity: 0;
+  animation: sight-chip 0.3s cubic-bezier(0.34, 1.45, 0.64, 1) var(--d) forwards;
+}
+
+.target-sight button.sight-chip-left {
+  flex-direction: row-reverse;
+  padding: 4px 0 4px 11px;
+  transform: translate(-100%, -50%);
+}
+
+.sight-terminal {
+  width: 7px;
+  height: 7px;
+  margin-left: -4px;
+  border: 1.6px solid var(--sight);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.target-sight button.sight-chip-left .sight-terminal {
+  margin: 0 -4px 0 0;
+}
+
+.sight-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.target-sight button.sight-chip:hover,
+.target-sight button.sight-chip:focus-visible {
+  background: var(--sight);
+  color: var(--accent-text);
+  outline: none;
+}
+
+.target-sight button.sight-chip:hover .sight-count,
+.target-sight button.sight-chip:focus-visible .sight-count {
+  color: inherit;
+}
+
+.target-sight button.sight-chip {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent);
+}
+
+.sight-form {
+  position: absolute;
+  z-index: 7;
+  box-sizing: border-box;
+  width: 330px;
+  min-height: 170px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--sight);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.25);
+  pointer-events: auto;
+  animation: sight-pop 0.25s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.sight-form-right {
+  flex-direction: row-reverse;
+}
+
+.sight-form-fields {
+  display: grid;
+  gap: 6px;
+  width: 170px;
+  font-size: 0.8rem;
+}
+
+.sight-form-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.sight-form-fields label {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+}
+
+/* What the form adds (a UML class's attribute or operation). */
+.sight-modes {
+  display: flex;
+  border: 1px solid var(--sight);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.sight-form .sight-modes button {
+  flex: 1;
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.sight-form .sight-modes button[aria-pressed="true"] {
+  background: var(--sight);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.sight-preview {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sight-drum {
+  position: relative;
+  width: 118px;
+  height: 150px;
+  border: 1px solid var(--sight);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.sight-drum:focus-visible {
+  outline: 2px solid var(--sight);
+  outline-offset: 2px;
+}
+
+.sight-drum-window {
+  position: absolute;
+  top: 60px;
+  right: 6px;
+  left: 6px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--sight);
+  pointer-events: none;
+}
+
+.sight-drum-reel {
+  position: absolute;
+  inset: 0;
+  padding: 60px 0;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.sight-drum-reel::-webkit-scrollbar {
+  display: none;
+}
+
+.sight-drum-item {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  scroll-snap-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  /* Leaning back away from the window, like places on a reel. */
+  transform: perspective(300px) rotateX(calc(var(--k) * -24deg));
+  opacity: calc(1 - min(abs(var(--k)), 3) * 0.28);
+}
+
+.sight-drum-item[aria-selected="true"] {
+  position: relative;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.sight-drum::before,
+.sight-drum::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 40px;
+  pointer-events: none;
+}
+
+.sight-drum::before {
+  top: 0;
+  background: linear-gradient(var(--bg), transparent);
+}
+
+.sight-drum::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--bg));
+}
+
+/* On a phone the menus come up from the bottom, over the whole screen
+   (outside the canvas, in the neon colors the sight only shows on). */
+.sight-sheet-backdrop {
+  --sight: var(--neon);
+  position: fixed;
+  /* Only as tall as what the browser shows, not under Safari's bottom bar
+    ; Sheet.tsx follows the visual viewport where it can. */
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100%;
+  height: 100dvh;
+  z-index: 100;
+  background: rgb(0 0 0 / 35%);
+  color: var(--text);
+}
+
+.sight-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 60%;
+  padding: 8px 0 calc(14px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-top: 1px solid var(--sight);
+  border-radius: 16px 16px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.3);
+  pointer-events: auto;
+  animation: sight-sheet 0.25s ease-out;
+}
+
+form.sight-sheet {
+  flex-direction: row;
+  justify-content: center;
+  gap: 16px;
+  width: auto;
+  height: auto;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  transform: none;
+}
+
+/* 16px or more, or iOS zooms in on the field. */
+form.sight-sheet input {
+  font-size: 16px;
+}
+
+.sight-sheet-title {
+  padding: 2px 18px 8px;
+  color: var(--sight);
+  font-size: 0.8rem;
+}
+
+.sight-sheet-backdrop button.sight-sheet-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+@keyframes sight-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sight-wire {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sight-chip {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes sight-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@keyframes sight-sheet {
+  from {
+    transform: translateY(calc(100% + 8px + env(safe-area-inset-bottom)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sight-dashes,
+  .sight-form,
+  .sight-sheet,
+  .hud-sheet {
+    animation: none;
+  }
+
+  .sight-wire,
+  .target-sight button.sight-chip {
+    animation-duration: 0s;
+  }
+}
+
+.hud-frame {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+
+.hud-outline {
+  stroke: color-mix(in srgb, var(--neon) 60%, transparent);
+  stroke-width: 1;
+}
+
+.hud-bracket {
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 3px var(--neon));
+}
+
+/* The side of the screen's edge: thick and glowing. */
+.hud-edge {
+  stroke: var(--neon);
+  stroke-width: 4;
+  stroke-linejoin: miter;
+  filter: drop-shadow(0 0 3px var(--neon))
+    drop-shadow(0 0 8px color-mix(in srgb, var(--neon) 70%, transparent));
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The sight draws itself: its lines have the length 1 (`pathLength`),
+     whatever their size; the dotted ring, the arc's ends and the buttons
+     come after. Put back on the page to leave, nothing draws again. */
+  .sight-circle,
+  .sight-arc,
+  .sight-tick {
+    stroke-dasharray: 1;
+    animation: sight-draw 0.3s ease-out both;
+  }
+
+  .sight-arc {
+    animation-duration: 0.38s;
+    animation-delay: 0.06s;
+  }
+
+  .sight-tick {
+    animation-duration: 0.14s;
+    animation-delay: 0.22s;
+  }
+
+  .sight-dashes {
+    animation:
+      sight-turn 24s linear infinite,
+      sight-fade 0.25s ease-out 0.2s both;
+  }
+
+  .sight-arc-end,
+  .target-sight button.sight-button {
+    animation: sight-fade 0.2s ease-out 0.26s both;
+  }
+
+  /* The leader line: the dot lights after the sight, the line draws out
+     of it, the end's tick comes; the text is written by script. Let go
+     of, the text is taken back from its end, the line draws back into
+     the dot, the dot goes out, and only then the sight. */
+  .sight-leader-dot {
+    animation: leader-dot 0.22s ease-out var(--leader-delay) both;
+  }
+
+  .sight-leader-line {
+    stroke-dasharray: 1;
+    animation: sight-draw 0.22s ease-out var(--leader-line-delay) both;
+  }
+
+  .sight-leader-tick {
+    animation: sight-fade 0.1s ease-out calc(var(--leader-line-delay) + 0.2s)
+      both;
+  }
+
+  /* The button comes with the end's tick, before the text is written,
+     so it can be pressed at once; leaving, it goes first. */
+  .sight-leader button.sight-leader-button {
+    animation: leader-button 0.18s ease-out
+      calc(var(--leader-line-delay) + 0.18s) both;
+  }
+
+  .sight-leader.leaving button.sight-leader-button {
+    animation: sight-fade 0.1s ease-in reverse forwards;
+  }
+
+  .sight-leader.leaving :is(.sight-leader-name, .sight-leader-doc) {
+    animation: leader-unwrite 0.15s steps(8, end) forwards;
+  }
+
+  .sight-leader.leaving .sight-leader-line {
+    stroke-dashoffset: 0;
+    animation: leader-retract 0.13s ease-in 0.12s forwards;
+  }
+
+  .sight-leader.leaving .sight-leader-tick {
+    animation: none;
+    opacity: 0;
+  }
+
+  .sight-leader.leaving .sight-leader-dot {
+    animation: leader-dot-out 0.06s ease-in 0.24s forwards;
+  }
+
+  .target-sight.leaving.with-leader {
+    animation-delay: 0.14s;
+  }
+
+  /* Let go of, it grows from the ring's middle and fades. */
+  .target-sight.leaving {
+    transform-origin: var(--cx) var(--cy);
+    animation: sight-out 0.24s ease-in forwards;
+  }
+
+  .target-sight.leaving *,
+  .target-sight.leaving button.sight-button {
+    animation: none;
+  }
+
+  /* The sight's menus go as they came, backwards: the chips shrink to
+     their wires, the wires draw back to the button, the form shrinks, a
+     phone's sheet slides down. */
+  .sight-rail.leaving button.sight-chip {
+    opacity: 1;
+    animation: sight-chip-out 0.12s ease-in forwards;
+  }
+
+  .sight-rail.leaving .sight-wire,
+  .sight-wires.leaving .sight-wire {
+    stroke-dashoffset: 0;
+    animation: sight-wire-out 0.14s ease-in 0.04s forwards;
+  }
+
+  .sight-form.leaving {
+    animation: sight-pop-out 0.15s ease-in forwards;
+  }
+
+  .sight-sheet-backdrop.leaving {
+    pointer-events: none;
+    animation: backdrop-out 0.18s ease-in forwards;
+  }
+
+  .sight-sheet-backdrop.leaving .hud-sheet {
+    animation: sight-sheet-out 0.18s ease-in forwards;
+  }
+}
+
+@keyframes sight-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes leader-dot {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes leader-button {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes leader-dot-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes leader-unwrite {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes leader-retract {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes sight-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sight-out {
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes sight-chip-out {
+  to {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes sight-wire-out {
+  to {
+    stroke-dashoffset: calc(var(--len) * 1px);
+  }
+}
+
+@keyframes sight-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@keyframes sight-sheet-out {
+  to {
+    /* Off the screen, with the gap below it. */
+    transform: translateY(calc(100% + 8px + env(safe-area-inset-bottom)));
+  }
+}
+
+/* A phone's sheet in the side panels' frame (HudFrame.tsx): the
+   left panel's cut corners, a thin line all round and a thick glowing one
+   along the bottom, inset from the screen's edges so all four show. */
+.hud-sheet {
+  --cut: 10px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.hud-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(4 9 20 / 0.88);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+.sight-sheet-backdrop > .hud-sheet {
+  position: absolute;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  left: 8px;
+  max-height: calc(60% - 8px);
+  animation: sight-sheet 0.25s ease-out;
+}
+
+.hud-sheet > .sight-sheet,
+.hud-sheet > form.sight-sheet {
+  position: static;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.hud-sheet > .sight-sheet {
+  padding: 8px 0 14px;
+}
+
+.hud-sheet > form.sight-sheet {
+  padding: 14px 16px;
+}
+
+/* Clear of the bracket in the top right corner. */
+.hud-sheet .sight-sheet-title {
+  padding-right: 28px;
+}
+/* The sight on a port: a small ring round its handle. */
+.target-sight-port .sight-dashes {
+  display: none;
+}
+
+/* A sheet that draws on the canvas: the
+   canvas above stays clear to show the connection it would make. */
+.sight-sheet-backdrop.sight-sheet-backdrop-clear {
+  background: transparent;
+}
+
+/* A place whose ends do not fit, and the window while it is chosen. */
+.sight-drum-item.sight-drum-item-bad {
+  color: var(--danger);
+}
+.sight-drum.sight-drum-bad {
+  border-color: var(--danger);
+}
+.sight-drum.sight-drum-bad .sight-drum-window {
+  background: var(--danger);
+}
+.sight-drum.sight-drum-bad .sight-drum-item[aria-selected="true"] {
+  color: #fff;
+}
