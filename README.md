@@ -112,6 +112,13 @@ npm run site    # マニュアル（site/）を開く
 
 マニュアルは、main に入ると GitHub Pages に出ます。部品のプロパティを足したら `site/reference.tsx` に説明を書きます（ないと型検査が失敗します）。
 
+### 公開
+
+1. `package.json` と `package-lock.json` の版を上げて、main に入れます（`npm version 0.3.0 --no-git-tag-version` で両方が変わります）。
+2. GitHub の [Publish](https://github.com/architecttree/miralume/actions/workflows/publish.yml) で「Run workflow」を押します。検査とテストに通ると、npm に公開されます。
+
+スマホのブラウザからもできます。一度出した版は、同じ番号では出し直せません。
+
 ## ライセンス
 
 次のどちらかを選んで利用できます。
