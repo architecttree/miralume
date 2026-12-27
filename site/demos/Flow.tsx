@@ -10,7 +10,7 @@ import {
   type Edge,
   type Node,
 } from "@xyflow/react";
-import { Sight } from "miralume";
+import { Sight } from "miralume/react";
 import { useSize } from "./useSize.ts";
 
 const sides = { sourcePosition: Position.Right, targetPosition: Position.Left };

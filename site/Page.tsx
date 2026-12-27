@@ -1,6 +1,9 @@
 import { Code } from "./Code.tsx";
 import { Hero } from "./Hero.tsx";
 import { Palette } from "./Palette.tsx";
+import { Plain } from "./Plain.tsx";
+import plainHtml from "./demos/plain.html?raw";
+import plainCode from "./demos/plain.js?raw";
 import * as ref from "./reference.tsx";
 import { Buttons } from "./demos/Buttons.tsx";
 import buttonsCode from "./demos/Buttons.tsx?raw";
@@ -26,7 +29,8 @@ const REPOSITORY = "https://github.com/architecttree/miralume";
 
 const SECTIONS = [
   ["start", "はじめる"],
-  ["first", "最初の照準"],
+  ["plain", "素の JavaScript で使う"],
+  ["first", "React で使う"],
   ["buttons", "左右のボタン"],
   ["details", "引き出し線と詳細パネル"],
   ["draw", "描き足す"],
@@ -59,9 +63,11 @@ type Row = [name: string, type: string, about: string];
 function Table({
   of,
   first = "名前",
+  second = "型",
 }: {
   of: Record<string, [string, string]> | Row[];
   first?: string;
+  second?: string;
 }) {
   const rows = Array.isArray(of)
     ? of
@@ -75,7 +81,7 @@ function Table({
       <thead>
         <tr>
           <th scope="col">{first}</th>
-          <th scope="col">型</th>
+          <th scope="col">{second}</th>
           <th scope="col">内容</th>
         </tr>
       </thead>
@@ -111,8 +117,8 @@ export function Page() {
       <div className="intro" id="top">
         <h1>図の上に、照準を重ねる</h1>
         <p>
-          miralume は、図の上に重ねる光る線の UI 部品です（React
-          用）。選んだ要素を囲む照準と、そこから線でつながるメニューやフォーム、枠、開閉の動きが入っています。下の図で要素を選んで、左右のボタンを押してみてください。
+          miralume は、図の上に重ねる光る線の UI
+          部品です。素の JavaScript でも React でも使えます。選んだ要素を囲む照準と、そこから線でつながるメニューやフォーム、枠、開閉の動きが入っています。下の図で要素を選んで、左右のボタンを押してみてください。
         </p>
       </div>
       <Hero />
@@ -127,15 +133,15 @@ export function Page() {
         <main>
           <Section id="start">
             <p>
-              必要なのは React 19
-              だけです。まだ 0.x なので、使い方が変わることがあります。
+              ほかのライブラリは要りません。React 用の部品は React 19
+              で使えます。まだ 0.x なので、使い方が変わることがあります。
             </p>
             <Code name="ターミナル">npm install miralume</Code>
             <p>
               スタイルは、アプリ自身の CSS の<strong>後</strong>
               に読み込みます。
             </p>
-            <Code name="main.tsx">
+            <Code name="main.js">
               {'import "./app.css";\nimport "miralume/styles.css";'}
             </Code>
             <p>配色を付ける範囲を選びます。</p>
@@ -146,7 +152,40 @@ export function Page() {
             </Code>
           </Section>
 
+          <Section id="plain">
+            <p>
+              どの部品も、<code>new 部品(要素, 設定)</code>{" "}
+              で作り、<code>update(変えるもの)</code>{" "}
+              で変え、<code>destroy()</code> で外します。
+            </p>
+            <Plain />
+            <Code name="plain.html">{plainHtml}</Code>
+            <Code name="plain.js">{plainCode}</Code>
+            <p>
+              ビルドをしないページでは、1 つのファイルを読み込むと{" "}
+              <code>miralume.Sight</code> のように使えます。
+            </p>
+            <Code name="index.html">
+              {
+                '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.2/styles.css" />\n<script src="https://cdn.jsdelivr.net/npm/miralume@0.2/dist/miralume.min.js"></script>'
+              }
+            </Code>
+            <h3>部品の作り方</h3>
+            <Table of={ref.parts} first="作り方" second="使える関数" />
+            <h3>素の JavaScript の Sight だけの設定</h3>
+            <p>
+              ほかの設定は、下の「Sight
+              のプロパティ」と同じです。<code>narrow</code> は省けます。
+            </p>
+            <Table of={ref.plainSight} />
+          </Section>
+
           <Section id="first">
+            <p>
+              React の部品は <code>miralume/react</code>{" "}
+              から読み込みます。ここから先の見本は React
+              で書いています。渡す値は素の JavaScript でも同じです。
+            </p>
             <p>
               <code>Sight</code> は、図と同じ大きさで <code>position</code>{" "}
               を指定した箱の中に置きます。渡すのは、囲む場所（
@@ -156,7 +195,7 @@ export function Page() {
             <FirstSight />
             <Code name="FirstSight.tsx">{firstSightCode}</Code>
             <p>
-              図の大きさは、次のようなフックで測れます。このページの見本はどれもこれを使っています。
+              図の大きさは、次のようなフックで測れます。ここから先の見本はこれを使っています。
             </p>
             <Code name="useSize.ts">{useSizeCode}</Code>
             <p className="aside">
@@ -213,7 +252,8 @@ export function Page() {
           <Section id="draw">
             <p>
               <code>Sight</code>{" "}
-              の子に関数を渡すと、輪のまわりに SVG を描き足せます。拡大して輪が図に入りきらないときは、描き足したものも消えます。
+              の子に関数を渡すと、輪のまわりに SVG を描き足せます（素の JavaScript では{" "}
+              <code>decorate</code>）。拡大して輪が図に入りきらないときは、描き足したものも消えます。
             </p>
             <Decoration />
             <Code name="Decoration.tsx">{decorationCode}</Code>
@@ -260,10 +300,10 @@ export function Page() {
 
           <Section id="motion">
             <p>
-              React
-              が要素を外すと、その場で消えてしまい、閉じる動きを付けられません。
+              要素を外すと、その場で消えてしまい、閉じる動きを付けられません。
               <code>useLeaveGhost</code>{" "}
-              は、外れた要素を少しの間だけ残します。残っている間は、押すことも読み上げもできません。
+              は、外れた要素を少しの間だけ残します。素の JavaScript では、要素を外す直前に{" "}
+              <code>leaveGhost</code> を呼びます。残っている間は、押すことも読み上げもできません。
             </p>
             <Leaving />
             <Code name="Leaving.tsx">{leavingCode}</Code>
@@ -315,7 +355,7 @@ export function Page() {
             </p>
             <h3>図の余白のクリック</h3>
             <p>
-              照準のボタンのクリックは、親の要素にも伝わります。図の余白のクリックで選択を外すなら、「最初の照準」の見本のように照準の外側で止めます。
+              照準のボタンのクリックは、親の要素にも伝わります。図の余白のクリックで選択を外すなら、「React で使う」の見本のように照準の外側で止めます。
             </p>
             <h3>動きを減らす設定</h3>
             <p>
@@ -324,8 +364,9 @@ export function Page() {
             </p>
             <h3>サーバーでの描画</h3>
             <p>
-              画面の大きさと設定をブラウザから読むので、サーバーでは描けません。Next.js
-              などでは、ブラウザでだけ描くようにします。
+              部品はページに載ってから描くので、サーバーが返す HTML
+              には照準の中身が出ません。<code>Sheet</code>{" "}
+              はブラウザでだけ描いてください。
             </p>
             <h3>ライセンス</h3>
             <p>

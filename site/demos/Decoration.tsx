@@ -1,4 +1,4 @@
-import { Sight } from "miralume";
+import { Sight } from "miralume/react";
 import { useSize } from "./useSize.ts";
 
 const LOAD = 0.68;
