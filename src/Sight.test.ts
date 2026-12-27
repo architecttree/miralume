@@ -99,6 +99,22 @@ test("a form keeps what is typed as the sight changes, and adds it", async () =>
   sight.destroy();
 });
 
+test("with no room on either side, the leader line folds back over it", () => {
+  const sight = new Sight(
+    canvas(),
+    options({
+      rect: { x: 85, y: 280, w: 220, h: 120 },
+      view: { w: 390, h: 664 },
+      narrow: true,
+      title: { name: "Camera" },
+    }),
+  );
+  expect(screen.getByRole("note")).toHaveClass("sight-leader-fold");
+  sight.update({ rect: { x: 20, y: 280, w: 40, h: 40 } });
+  expect(screen.getByRole("note")).not.toHaveClass("sight-leader-fold");
+  sight.destroy();
+});
+
 test("two sights in one canvas leave each other alone", () => {
   const el = canvas();
   const one = new Sight(el, options({ id: "1" }));
@@ -124,6 +140,22 @@ test("a drum turns by itself, or waits when it is controlled", async () => {
   await user.click(screen.getByRole("option", { name: "b" }));
   expect(onChange).toHaveBeenCalledTimes(2);
   expect(drum.index).toBe(0);
+});
+
+test("a drum replaced by another chooses nothing more", () => {
+  // As React's StrictMode does: the first one's reel is off the page, back
+  // at the top, when the scroll of its first place comes.
+  const el = canvas();
+  const items = ["a", "b"].map((key) => ({ key, label: key }));
+  const onChange = vi.fn();
+  const make = () => new Drum(el, { label: "D", items, index: 1, onChange });
+  make();
+  const reel = el.querySelector(".sight-drum-reel")!;
+  const drum = make();
+  reel.scrollTop = 0;
+  reel.dispatchEvent(new Event("scroll"));
+  expect(onChange).not.toHaveBeenCalled();
+  expect(drum.index).toBe(1);
 });
 
 test("a frame is taken off its panel", () => {

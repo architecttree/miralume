@@ -1,6 +1,6 @@
 {
   "name": "miralume",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A glowing look for screens over a diagram: sight, wired menus, panel frames and their motion, in plain JavaScript and for React",
   "license": "MIT OR Apache-2.0",
   "repository": {
