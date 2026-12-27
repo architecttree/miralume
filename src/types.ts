@@ -1,5 +1,3 @@
-import type { SightGeometry } from "./geometry.ts";
-
 /** A place on the canvas's screen, from its top left. */
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -85,10 +83,3 @@ export type SightLabels = {
   /** Needed with a form. */
   form?: SightFormLabels;
 };
-
-/** Draws more round the sight, given where its ring and arc are, and the
- * side whose menu or form is open, if one is. */
-export type SightDecoration = (
-  g: SightGeometry,
-  open: "left" | "right" | null,
-) => React.ReactNode;

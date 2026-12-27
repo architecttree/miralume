@@ -6,10 +6,13 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 
 ## 決めたこと
 
-- **依存は React だけ**: 図のライブラリ（React Flow など）、翻訳、状態管理は使わない。使う側で版が違っても影響を受けないため。ESLint の `no-restricted-imports` で守る。
+- **本体は何にも依存しない**: 部品は CSS と素の JavaScript で書き、React 用（`src/react/`）はそれを包むだけにする。React を使わない人やプロジェクトも使えるように、0.2.0 で分けた。図のライブラリ（React Flow など）、翻訳、状態管理も使わない。ESLint の `no-restricted-imports` で守る。
+- **入口は `miralume` が素の JS、`miralume/react` が React**: React の部品の名前と props は 0.1.0 と同じに保つ。`react` と `react-dom` は、なくてもよい peerDependencies にする。
+- **描き直しても要素を作り直さない**: 作り直すと、出るときの動きがもう一度始まり、フォーカスと入力中の文字も失われる。`src/dom.ts` の `Root` が、前との違いだけをページに反映する。自分が描いたもの以外には触れない。
+- **`<script>` 用に 1 ファイルも作る**: `dist/miralume.min.js`（`miralume` というグローバル変数）。
 - **場所は画面上の四角形で受け取る**: 節点の座標を四角形に直すのは、アプリ側の薄い包みの仕事にする。
 - **文言は受け取る**: `labels` などで渡す。`data-tour` のような属性は、ボタンや項目の `data` で渡す。
-- **CSS は 1 つのファイル**: `styles.css` をアプリの CSS の後に読む。
+- **CSS は 1 つのファイル**: どちらの入口でも同じ `styles.css` をアプリの CSS の後に読む。
 - **色は変数で決め、名前を変えない**: アプリは `:root` で同じ変数を決めて、別の見た目を作れる（juiz の `data-theme="classic"`）。`.sight-ring` などのクラス名も、アプリの CSS が使うので保つ。
 - **シートの色はページに合わせる**: シートは `<body>` の直下に出て、図の `data-canvas` の色を引き継げない。`:root` に `--neon` があればその色を引き継ぎ、なければ（明るいページに未来風の図だけを置くとき）基本の色を自分で持つ。`data-theme` の有無で見分けないのは、ArchitectTree の明るいテーマにも `data-theme` があるため。
 - **ファイル名は大文字・小文字だけの違いにしない**: `dist/` に `sight.js` と `Sight.js` が並ぶと、macOS と Windows で片方が消えるため。
@@ -20,14 +23,17 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 
 | 部品 | ファイル |
 | --- | --- |
-| `Sight` | `src/Sight.tsx`、フォームは `SightForm.tsx`、位置の計算は `geometry.ts` |
-| 引き出し線 | `src/SightLeader.tsx`、`leader.ts` |
-| `Sheet`、`Drum` | 同名のファイル |
-| `HudFrame`、`HudSheet` | `src/HudFrame.tsx` |
-| `usePresence`、`useLeaveGhost` など | `src/motion.ts` |
+| `Sight` | `src/Sight.ts`、フォームは `SightForm.ts`、位置の計算は `geometry.ts` |
+| 引き出し線 | `src/SightLeader.ts`、`leader.ts` |
+| `Sheet`、`Drum`、`HudFrame` | 同名のファイル |
+| 消えるときの動き | `src/motion.ts` |
+| 要素の描画 | `src/dom.ts` |
+| React の部品とフック | `src/react/`（`usePart.ts` が本体の部品を React につなぐ） |
 | 配色と見た目 | `styles.css` |
 
-`Sight` の子に関数を渡すと、輪の中心（`cx`・`cy`）と半径（`r`）、外側の弧の半径（`arc`）、開いているメニューかフォームの側（`"left"`・`"right"`・`null`）を受け取って SVG を重ねられる。
+React の `Sight` の子に関数を渡すと（素の JS では `decorate`）、輪の中心（`cx`・`cy`）と半径（`r`）、外側の弧の半径（`arc`）、開いているメニューかフォームの側（`"left"`・`"right"`・`null`）を受け取って SVG を重ねられる。
+
+React の `Sight` は `display: contents` の `<div>` を 1 つ置き、その中を本体に任せる。React の `Sheet` だけは中身が React のものなので、要素も React が作り、計算だけを本体と共有する。部品はページに載ってから描くので、サーバーでの描画（SSR）の HTML には中身が出ない。
 
 ## 進め方
 

@@ -1,7 +1,7 @@
 {
   "name": "miralume",
-  "version": "0.1.0",
-  "description": "A glowing look for screens over a diagram: sight, wired menus, panel frames and their motion, for React",
+  "version": "0.2.0",
+  "description": "A glowing look for screens over a diagram: sight, wired menus, panel frames and their motion, in plain JavaScript and for React",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
@@ -9,16 +9,23 @@
   },
   "homepage": "https://github.com/architecttree/miralume#readme",
   "bugs": "https://github.com/architecttree/miralume/issues",
-  "keywords": ["react", "diagram", "hud", "neon", "ui"],
+  "keywords": ["diagram", "hud", "neon", "ui", "vanilla-js", "react"],
   "type": "module",
   "sideEffects": ["*.css"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./miralume.min.js": "./dist/miralume.min.js",
     "./styles.css": "./styles.css"
   },
+  "unpkg": "./dist/miralume.min.js",
+  "jsdelivr": "./dist/miralume.min.js",
   "files": ["dist", "styles.css", "LICENSE-APACHE", "LICENSE-MIT"],
   "scripts": {
-    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && vite build --logLevel warn",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
@@ -26,6 +33,10 @@
     "prepare": "npm run build"
   },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.0",

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja" data-theme="future">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>miralume だけで動かす例</title>
+    <!-- 先に npm run build で dist/ を作り、このファイルをブラウザで開く。 -->
+    <link rel="stylesheet" href="../styles.css" />
+    <script src="../dist/miralume.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+      }
+      #canvas {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .node {
+        position: absolute;
+        width: 140px;
+        height: 60px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas">
+      <button class="node" id="camera" style="left: 40%; top: 25%">
+        Camera
+      </button>
+      <button class="node" id="robot" style="left: 50%; top: 62%">Robot</button>
+    </div>
+    <script>
+      const canvas = document.getElementById("canvas");
+      const docs = { camera: "写真を撮る", robot: "カメラを運ぶ" };
+      let sight = null;
+
+      function optionsFor(node) {
+        return {
+          id: node.id,
+          rect: {
+            x: node.offsetLeft,
+            y: node.offsetTop,
+            w: node.offsetWidth,
+            h: node.offsetHeight,
+          },
+          view: { w: canvas.clientWidth, h: canvas.clientHeight },
+          narrow: canvas.clientWidth < 600,
+          title: { name: node.textContent.trim(), doc: docs[node.id] },
+          labels: { sight: "選択中" },
+          right: {
+            kind: "menu",
+            label: "つなぐ",
+            title: "つなぐ",
+            icon: "M5 12h14",
+            items: [
+              { key: "push", label: "push", count: 2 },
+              { key: "pull", label: "pull" },
+            ],
+            onPick: (key) => console.log(node.id, key),
+          },
+        };
+      }
+
+      canvas.addEventListener("click", (event) => {
+        const node = event.target.closest(".node");
+        if (node && sight) sight.update(optionsFor(node));
+        else if (node) sight = new miralume.Sight(canvas, optionsFor(node));
+        else if (event.target === canvas) {
+          sight?.destroy();
+          sight = null;
+        }
+      });
+    </script>
+  </body>
+</html>
