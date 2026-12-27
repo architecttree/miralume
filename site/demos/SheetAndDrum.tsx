@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Drum, Sheet } from "miralume";
+import { Drum, Sheet } from "miralume/react";
 
 const rates = ["10 Hz", "30 Hz", "60 Hz", "120 Hz", "1000 Hz"].map((label) => ({
   key: label,

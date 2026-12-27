@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: "miralume/styles.css", replacement: at("../styles.css") },
+      { find: "miralume/react", replacement: at("../src/react/index.ts") },
       { find: /^miralume$/, replacement: at("../src/index.ts") },
     ],
   },

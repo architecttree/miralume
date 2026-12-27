@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HudFrame, Sight, usePresence } from "miralume";
+import { HudFrame, Sight, usePresence } from "miralume/react";
 import { useSize } from "./useSize.ts";
 import "./Details.css";
 

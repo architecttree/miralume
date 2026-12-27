@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLeaveGhost } from "miralume";
+import { useLeaveGhost } from "miralume/react";
 import "./Leaving.css";
 
 function Notice({ text, onClose }: { text: string; onClose: () => void }) {

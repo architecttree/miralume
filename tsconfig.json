@@ -16,7 +16,12 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "types": ["vitest/globals", "@testing-library/jest-dom", "vite/client"],
-    "paths": { "miralume": ["./src/index.ts"] }
+    "allowJs": true,
+    "checkJs": true,
+    "paths": {
+      "miralume": ["./src/index.ts"],
+      "miralume/react": ["./src/react/index.ts"]
+    }
   },
   "include": ["src", "test", "site"],
   "exclude": ["site/vite.config.ts"]
