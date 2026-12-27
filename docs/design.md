@@ -18,7 +18,7 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 - **ファイル名は大文字・小文字だけの違いにしない**: `dist/` に `sight.js` と `Sight.js` が並ぶと、macOS と Windows で片方が消えるため。
 - **ライセンスは juiz と同じ `MIT OR Apache-2.0`**: juiz が画面を同梱して配るときに、条件がそろうため。
 - **`dist/` は git に入れない**: `prepare` で作る。
-- **npm には GitHub Actions から、人がボタンを押して公開する**（`.github/workflows/publish.yml`）: npm のトークンは置かず、npm の Trusted Publisher（OIDC）で認証する。npm はワークフローをファイル名で見分けるので、名前を変えたら npm の設定も作り直す。main に入れただけでは公開しない。出した版は取り消しにくいため。
+- **npm には GitHub Actions から、人がボタンを押し、npm で承認して公開する**（`.github/workflows/publish.yml`）: npm のトークンは置かず、npm の Trusted Publisher（OIDC）で認証する。npm はワークフローをファイル名で見分けるので、名前を変えたら npm の設定も作り直す。ワークフローは `npm stage publish` で承認待ちにするだけで、npmjs.com でメンテナーが 2 段階認証をして承認すると公開される。出した版は取り消しにくく、リポジトリに書き込めるだけの人が公開できないようにするため。
 
 ## 中身
 
