@@ -115,7 +115,8 @@ npm run site    # マニュアル（site/）を開く
 ### 公開
 
 1. `package.json` と `package-lock.json` の版を上げて、main に入れます（`npm version 0.3.0 --no-git-tag-version` で両方が変わります）。
-2. GitHub の [Publish](https://github.com/architecttree/miralume/actions/workflows/publish.yml) で「Run workflow」を押します。検査とテストに通ると、npm に公開されます。
+2. GitHub の [Publish](https://github.com/architecttree/miralume/actions/workflows/publish.yml) で「Run workflow」を押します。検査とテストに通ると、npm に承認待ちとして送られます。
+3. [npmjs.com](https://www.npmjs.com/) の「Staged Packages」タブで中身を確かめ、「Approve」を押して 2 段階認証をすると、公開されます。
 
 スマホのブラウザからもできます。一度出した版は、同じ番号では出し直せません。
 

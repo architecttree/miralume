@@ -1,8 +1,9 @@
 name: Publish
 
-# Publishes the version in package.json to npm, when someone presses "Run
-# workflow". There is no npm token: npm trusts this file by name (the
-# package's Trusted Publisher setting), so renaming it breaks publishing.
+# Stages the version in package.json on npm, when someone presses "Run
+# workflow". It goes live once a maintainer approves it on npmjs.com with 2FA.
+# There is no npm token: npm trusts this file by name (the package's Trusted
+# Publisher setting), so renaming it breaks publishing.
 on:
   workflow_dispatch:
 
@@ -45,5 +46,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm publish
-      - run: echo "Published [$PACKAGE](https://www.npmjs.com/package/${PACKAGE%@*}/v/${PACKAGE##*@})" >> "$GITHUB_STEP_SUMMARY"
+      - run: npm stage publish # needs npm 11.15 or later, which Node 24 has
+      - run: echo "Staged $PACKAGE. Approve it in the Staged Packages tab on [npmjs.com](https://www.npmjs.com/) to publish it." >> "$GITHUB_STEP_SUMMARY"
