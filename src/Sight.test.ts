@@ -99,6 +99,22 @@ test("a form keeps what is typed as the sight changes, and adds it", async () =>
   sight.destroy();
 });
 
+test("with no room on either side, the leader line folds back over it", () => {
+  const sight = new Sight(
+    canvas(),
+    options({
+      rect: { x: 85, y: 280, w: 220, h: 120 },
+      view: { w: 390, h: 664 },
+      narrow: true,
+      title: { name: "Camera" },
+    }),
+  );
+  expect(screen.getByRole("note")).toHaveClass("sight-leader-fold");
+  sight.update({ rect: { x: 20, y: 280, w: 40, h: 40 } });
+  expect(screen.getByRole("note")).not.toHaveClass("sight-leader-fold");
+  sight.destroy();
+});
+
 test("two sights in one canvas leave each other alone", () => {
   const el = canvas();
   const one = new Sight(el, options({ id: "1" }));

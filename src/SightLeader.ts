@@ -132,7 +132,7 @@ export class SightLeader {
     const icon = l?.button ? Math.round(l.button.size * 0.55) : 0;
     this.root.render(
       {
-        class: `sight-leader sight-leader-${l?.side ?? "right"}${narrow ? " sight-leader-narrow" : ""}`,
+        class: `sight-leader sight-leader-${l?.side ?? "right"}${l?.fold ? " sight-leader-fold" : ""}${narrow ? " sight-leader-narrow" : ""}`,
         role: "note",
         "aria-label": doc ? `${name}: ${doc}` : name,
         style: {

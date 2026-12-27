@@ -86,6 +86,100 @@ describe("leaderGeometry", () => {
     );
   });
 
+  describe("folds back over the sight where neither side has room", () => {
+    // A UML class in the middle of a phone: its ring leaves no room for
+    // the label on either side.
+    const view = { w: 390, h: 664 };
+    const g = sightGeometry({ x: 85, y: 280, w: 220, h: 120 }, view, true);
+    const arcTop = g.cy - (g.r + ARC_GAP);
+
+    test("rises steeply from 1 o'clock, then runs back to the left above the arc", () => {
+      const l = leaderGeometry(g, view, { w: 180, lines: 1 }, true, [], 40)!;
+      expect(l).not.toBeNull();
+      expect(l.fold).toBe(true);
+      expect(l.side).toBe("left");
+      expect(l.up).toBe(true);
+      // Starts outside the arc, up and to the right of the middle, nearer
+      // the top than a corner.
+      expect(Math.hypot(l.start.x - g.cx, l.start.y - g.cy)).toBeGreaterThan(
+        g.r + ARC_GAP,
+      );
+      expect(l.start.x).toBeGreaterThan(g.cx);
+      expect(g.cy - l.start.y).toBeGreaterThan(l.start.x - g.cx);
+      // The rise is about 60 degrees.
+      const slope = (l.start.y - l.knee.y) / (l.knee.x - l.start.x);
+      expect(slope).toBeCloseTo(Math.tan(Math.PI / 3), 1);
+      // Then back to the left, flat, over the sight.
+      expect(l.end.y).toBe(l.knee.y);
+      expect(l.end.x).toBeLessThan(g.cx);
+      // The name, the description (one line on a phone) and the button
+      // stay clear of the arc and on the canvas.
+      expect(l.knee.y + 5 + 17).toBeLessThanOrEqual(arcTop);
+      expect(l.button!.x + 20).toBeLessThan(l.end.x);
+      expect(l.button!.x - 20).toBeGreaterThanOrEqual(8);
+      expect(l.text.x).toBeGreaterThanOrEqual(l.end.x);
+    });
+
+    test("keeps the text clear of the rising part", () => {
+      const l = leaderGeometry(g, view, { w: 180, lines: 1 }, true, [], 40)!;
+      // Where the description's bottom is, the rising line is right of the
+      // text.
+      const bottom = l.knee.y + 5 + 17;
+      const rising =
+        l.knee.x -
+        (bottom - l.knee.y) * ((l.knee.x - l.start.x) / (l.start.y - l.knee.y));
+      expect(l.text.x + l.text.width).toBeLessThan(rising);
+    });
+
+    test("is mirrored where the left has no room either", () => {
+      // A small node near the left edge with a panel on the right: no
+      // room up-right, up-left, or to run back left.
+      const small = sightGeometry({ x: 40, y: 290, w: 60, h: 24 }, view, true);
+      const panel = { x: 170, y: 0, w: 220, h: 664 };
+      const l = leaderGeometry(
+        small,
+        view,
+        { w: 100, lines: 1 },
+        true,
+        [panel],
+        40,
+      )!;
+      expect(l).not.toBeNull();
+      expect(l.fold).toBe(true);
+      expect(l.side).toBe("right");
+      expect(l.start.x).toBeLessThan(small.cx);
+      expect(l.knee.x).toBeLessThan(l.start.x);
+      expect(l.end.x).toBeGreaterThan(small.cx);
+      expect(l.knee.x).toBeGreaterThanOrEqual(8);
+      expect(l.button!.x + 20).toBeLessThanOrEqual(panel.x);
+    });
+
+    test("has room for the whole label, short of the button", () => {
+      const left = leaderGeometry(g, view, { w: 90, lines: 1 }, true, [], 40)!;
+      expect(left.side).toBe("left");
+      expect(left.text.width).toBe(90);
+      // Room only to run back to the right.
+      const small = sightGeometry({ x: 40, y: 290, w: 60, h: 24 }, view, true);
+      const panel = { x: 190, y: 0, w: 200, h: 664 };
+      const right = leaderGeometry(
+        small,
+        view,
+        { w: 90, lines: 1 },
+        true,
+        [panel],
+        40,
+      )!;
+      expect(right.fold).toBe(true);
+      expect(right.side).toBe("right");
+      expect(right.text.x + right.text.width).toBeLessThanOrEqual(right.end.x);
+    });
+
+    test("the usual placements come first", () => {
+      const l = leaderGeometry(sight(200, 400), VIEW, { w: 200, lines: 2 })!;
+      expect(l.fold).toBe(false);
+    });
+  });
+
   test("is shorter on a phone", () => {
     const desk = leaderGeometry(sight(200, 400), VIEW, { w: 120, lines: 1 })!;
     const phone = leaderGeometry(

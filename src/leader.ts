@@ -25,6 +25,13 @@ const DOC_GAP = 5;
 const EDGE = 8;
 /** The text starts this far past the knee. */
 const TEXT_INSET = 6;
+/** Folded back over the sight: the rise from horizontal, where it starts
+ * on the ring (degrees up from 3 o'clock), the least rise, and how far
+ * the description stays above the arc. */
+const FOLD_ANGLE = 60;
+const FOLD_FROM = 60;
+const FOLD_MIN_RISE = 12;
+const FOLD_CLEAR = 4;
 
 /** What the leader line says: the element's name and its description. */
 export type SightTitle = { name: string; doc?: string };
@@ -33,8 +40,12 @@ type Point = { x: number; y: number };
 type Box = { x: number; y: number; w: number; h: number };
 
 export type LeaderGeometry = {
+  /** Which way the flat run goes from the knee. */
   side: "right" | "left";
   up: boolean;
+  /** Folded back over the sight: it rises steeply from the ring's top and
+   * runs back the other way, above the arc. */
+  fold: boolean;
   start: Point;
   knee: Point;
   end: Point;
@@ -51,7 +62,9 @@ const BUTTON_GAP = 6;
 
 /** Where the leader line of the sight `g` goes on a canvas of `view`, for
  * a label `w` wide with `lines` lines of description: up and to the right
- * if it fits, else up and to the left, else down. Kept off `avoid` (the +
+ * if it fits, else up and to the left, else folded back over the sight
+ * (from 1 o'clock running left, else from 11 o'clock running right), else
+ * down. Kept off `avoid` (the +
  * button, the floating panels). Null where it fits nowhere, or where the
  * ring is not drawn (zoomed in on the node). */
 export function leaderGeometry(
@@ -77,64 +90,99 @@ export function leaderGeometry(
   const above = Math.max(NAME_HEIGHT, button / 2);
   /** Room kept past the line's end for the button. */
   const reserve = button > 0 ? BUTTON_GAP + button : 0;
-  const tries: [LeaderGeometry["side"], boolean][] = [
-    ["right", true],
-    ["left", true],
-    ["right", false],
-    ["left", false],
+  const tries: [LeaderGeometry["side"], boolean, boolean][] = [
+    ["right", true, false],
+    ["left", true, false],
+    ["left", true, true],
+    ["right", true, true],
+    ["right", false, false],
+    ["left", false, false],
   ];
-  for (const [side, up] of tries) {
-    let run = want;
+  for (const [side, up, fold] of tries) {
     const s = side === "right" ? 1 : -1;
     const v = up ? -1 : 1;
-    const start = {
-      x: round(g.cx + s * Math.SQRT1_2 * from),
-      y: round(g.cy + v * Math.SQRT1_2 * from),
-    };
-    const knee = {
-      x: round(start.x + s * Math.cos(rise) * diagonal),
-      y: round(start.y + v * Math.sin(rise) * diagonal),
-    };
-    // Short of room, the label is narrowed (its text wraps or is cut).
-    const room =
-      side === "right"
-        ? view.w - EDGE - (knee.x + TEXT_INSET) - reserve
-        : knee.x - EDGE - reserve;
-    if (room < run) run = Math.max(Math.floor(room), MIN_RUN);
-    const end = { x: knee.x + s * run, y: knee.y };
-    const text =
-      side === "right"
-        ? { x: knee.x + TEXT_INSET, width: run }
-        : { x: end.x, width: run - TEXT_INSET };
-    const pressed =
-      button > 0
-        ? { x: end.x + s * (BUTTON_GAP + button / 2), y: end.y, size: button }
-        : undefined;
-    const left = Math.min(
-      start.x,
-      text.x,
-      pressed ? pressed.x - button / 2 : Infinity,
-    );
-    const right = Math.max(
-      start.x,
-      text.x + text.width,
-      pressed ? pressed.x + button / 2 : -Infinity,
-    );
-    const box = {
-      x: left,
-      y: Math.min(start.y, knee.y - above),
-      w: right - left,
-      h: Math.max(start.y, knee.y + below) - Math.min(start.y, knee.y - above),
-    };
-    const inside =
-      box.x >= EDGE &&
-      box.y >= EDGE &&
-      box.x + box.w <= view.w - EDGE &&
-      box.y + box.h <= view.h - EDGE;
-    if (inside && !avoid.some((a) => overlaps(a, box)))
-      return pressed
-        ? { side, up, start, knee, end, text, button: pressed }
-        : { side, up, start, knee, end, text };
+    let start: Point;
+    let knee: Point;
+    let inset = TEXT_INSET;
+    if (fold) {
+      // Starts on the side the run comes back from, high on the ring,
+      // and rises until the description clears the arc.
+      const at = (FOLD_FROM * Math.PI) / 180;
+      const steep = (FOLD_ANGLE * Math.PI) / 180;
+      start = {
+        x: round(g.cx - s * Math.cos(at) * from),
+        y: round(g.cy - Math.sin(at) * from),
+      };
+      const kneeY = Math.min(
+        g.cy - g.arc - FOLD_CLEAR - below,
+        start.y - FOLD_MIN_RISE,
+      );
+      knee = {
+        x: round(start.x - s * ((start.y - kneeY) / Math.tan(steep))),
+        y: round(kneeY),
+      };
+      // The text keeps clear of the rising part under the run.
+      inset = TEXT_INSET + Math.ceil(below / Math.tan(steep));
+    } else {
+      start = {
+        x: round(g.cx + s * Math.SQRT1_2 * from),
+        y: round(g.cy + v * Math.SQRT1_2 * from),
+      };
+      knee = {
+        x: round(start.x + s * Math.cos(rise) * diagonal),
+        y: round(start.y + v * Math.sin(rise) * diagonal),
+      };
+    }
+    // The text stands off the knee: the run is longer by as much, so that
+    // the text is not cut, nor runs on into the button; where that is too
+    // long, the text is narrowed instead. (Up or down to the right, it may
+    // go past the line's end by that little.)
+    const within = fold || side === "left";
+    for (const extra of within ? [inset, 0] : [0]) {
+      let run = want + extra;
+      // Short of room, the label is narrowed (its text wraps or is cut).
+      const room =
+        side === "right"
+          ? view.w - EDGE - knee.x - (within ? 0 : inset) - reserve
+          : knee.x - EDGE - reserve;
+      if (room < run) run = Math.max(Math.floor(room), MIN_RUN);
+      const end = { x: knee.x + s * run, y: knee.y };
+      const text =
+        side === "right"
+          ? { x: knee.x + inset, width: within ? run - inset : run }
+          : { x: end.x, width: run - inset };
+      const pressed =
+        button > 0
+          ? { x: end.x + s * (BUTTON_GAP + button / 2), y: end.y, size: button }
+          : undefined;
+      const left = Math.min(
+        start.x,
+        knee.x,
+        text.x,
+        pressed ? pressed.x - button / 2 : Infinity,
+      );
+      const right = Math.max(
+        start.x,
+        knee.x,
+        text.x + text.width,
+        pressed ? pressed.x + button / 2 : -Infinity,
+      );
+      const box = {
+        x: left,
+        y: Math.min(start.y, knee.y - above),
+        w: right - left,
+        h: Math.max(start.y, knee.y + below) - Math.min(start.y, knee.y - above),
+      };
+      const inside =
+        box.x >= EDGE &&
+        box.y >= EDGE &&
+        box.x + box.w <= view.w - EDGE &&
+        box.y + box.h <= view.h - EDGE;
+      if (inside && !avoid.some((a) => overlaps(a, box)))
+        return pressed
+          ? { side, up, fold, start, knee, end, text, button: pressed }
+          : { side, up, fold, start, knee, end, text };
+    }
   }
   return null;
 }
