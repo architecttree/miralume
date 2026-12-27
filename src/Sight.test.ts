@@ -142,6 +142,22 @@ test("a drum turns by itself, or waits when it is controlled", async () => {
   expect(drum.index).toBe(0);
 });
 
+test("a drum replaced by another chooses nothing more", () => {
+  // As React's StrictMode does: the first one's reel is off the page, back
+  // at the top, when the scroll of its first place comes.
+  const el = canvas();
+  const items = ["a", "b"].map((key) => ({ key, label: key }));
+  const onChange = vi.fn();
+  const make = () => new Drum(el, { label: "D", items, index: 1, onChange });
+  make();
+  const reel = el.querySelector(".sight-drum-reel")!;
+  const drum = make();
+  reel.scrollTop = 0;
+  reel.dispatchEvent(new Event("scroll"));
+  expect(onChange).not.toHaveBeenCalled();
+  expect(drum.index).toBe(1);
+});
+
 test("a frame is taken off its panel", () => {
   const panel = canvas();
   const frame = new HudFrame(panel, { side: "left", open: true });

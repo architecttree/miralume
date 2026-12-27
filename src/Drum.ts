@@ -85,6 +85,10 @@ export class Drum {
   };
 
   private onScroll = () => {
+    // Taken off the page, the reel is back at the top: nobody chose that.
+    // The scroll to its first place can come this late (in React's
+    // StrictMode, which makes a drum twice).
+    if (!this.reel.isConnected) return;
     this.pos = this.reel.scrollTop / ITEM;
     if (this.aiming !== null) {
       if (Math.abs(this.pos - this.aiming) < 0.05) this.aiming = null;
