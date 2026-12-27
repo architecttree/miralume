@@ -1,10 +1,10 @@
 # miralume
 
-図の上に重ねる、光る線の UI 部品です（React 用）。選んだ要素を囲む照準、照準から線でつながるメニュー、角を切った枠、開閉の動きと、その配色をまとめています。
+図の上に重ねる、光る線の UI 部品です。CSS と素の JavaScript だけで動き、React 用の部品も付いています。選んだ要素を囲む照準、照準から線でつながるメニュー、角を切った枠、開閉の動きと、その配色をまとめています。
 
 名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
 
-A glowing look for screens over a diagram, for React: a sight round what is selected, menus wired to it, cut-corner frames and their motion.
+A glowing look for screens over a diagram, in plain JavaScript and for React: a sight round what is selected, menus wired to it, cut-corner frames and their motion.
 
 > まだ 0.x なので、使い方が変わることがあります。
 
@@ -14,43 +14,87 @@ A glowing look for screens over a diagram, for React: a sight round what is sele
 npm install miralume
 ```
 
-依存は React 19 だけです。スタイルは、アプリ自身の CSS の後に読み込みます。
+実行時の依存はありません。スタイルは、アプリ自身の CSS の後に読み込みます。
 
-```tsx
+### 素の JavaScript
+
+```js
 import { Sight } from "miralume";
 import "miralume/styles.css";
 
-// 図と同じ大きさの、position を指定した箱の中に置く。
+// 図と同じ大きさの、position と data-canvas="future" を指定した箱。
+const canvas = document.querySelector("#canvas");
+
+const sight = new Sight(canvas, {
+  id: "node-1",
+  rect: { x: 400, y: 300, w: 160, h: 80 }, // 囲む場所（画面上の座標）
+  view: { w: 1000, h: 800 }, // 図の大きさ
+  title: { name: "Camera", doc: "Takes pictures" },
+  right: {
+    kind: "menu",
+    label: "つなぐ",
+    title: "つなぐ",
+    icon: "M5 12h14", // 24 x 24 の SVG のパス
+    items: [{ key: "push", label: "push" }],
+    onPick: (key) => console.log(key),
+  },
+  narrow: false, // スマホの幅なら true
+  labels: { sight: "選択中" },
+});
+
+sight.update({ rect: { x: 380, y: 300, w: 160, h: 80 } }); // 変わったものだけ渡す
+sight.destroy(); // 消える動きをしてから、いなくなる
+```
+
+どの部品も `new 部品(要素, 設定)`、`update(変えるもの)`、`destroy()` の形です（`Drum` には片付けるものがないので `destroy` はなく、要素ごと外します）。
+
+ビルドをしないページでは、1 つのファイルを読み込むと `miralume.Sight` のように使えます。動く例は [examples/plain.html](examples/plain.html) にあります。
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.2/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/miralume@0.2/dist/miralume.min.js"></script>
+```
+
+### React
+
+React 19 で使えます。`miralume/react` から読み込みます。
+
+```tsx
+import { Sight } from "miralume/react";
+import "miralume/styles.css";
+
 <div data-canvas="future" style={{ position: "relative", width: 1000, height: 800 }}>
   <Sight
     id="node-1"
-    rect={{ x: 400, y: 300, w: 160, h: 80 }} // 囲む場所（画面上の座標）
-    view={{ w: 1000, h: 800 }} // 図の大きさ
+    rect={{ x: 400, y: 300, w: 160, h: 80 }}
+    view={{ w: 1000, h: 800 }}
     title={{ name: "Camera", doc: "Takes pictures" }}
-    right={{
-      kind: "menu",
-      label: "つなぐ",
-      title: "つなぐ",
-      icon: "M5 12h14", // 24 x 24 の SVG のパス
-      items: [{ key: "push", label: "push" }],
-      onPick: (key) => console.log(key),
-    }}
-    narrow={false} // スマホの幅なら true
+    narrow={false}
     labels={{ sight: "選択中" }}
   />
 </div>;
 ```
 
+0.1.0 から移るときは、読み込み元の `"miralume"` を `"miralume/react"` に変えます。部品の名前と props は同じです。
+
+### 配色
+
 配色は、`<html data-theme="future">` ならページ全体に、`data-canvas="future"` ならその要素の中だけに付きます。
 
 色を変えるときは、`:root` で次の変数を**すべて**決めます: `--bg`、`--surface`、`--text`、`--muted`、`--border`、`--accent`、`--accent-text`、`--danger`、`--neon`。スマホのシートは `<body>` の直下に出るので、`:root` に `--neon` があればページの色を、なければ未来風の色を使います。
 
-| 部品 | 内容 |
-| --- | --- |
-| `Sight` | 照準。左右のボタンに操作・メニュー・フォームを割り当てる。名前と説明の引き出し線も描く |
-| `Sheet`、`Drum` | スマホで下から出るシート、回して選ぶ型の一覧 |
-| `HudFrame`、`HudSheet` | 角を切った枠 |
-| `usePresence`、`useLeaveGhost`、`leaveGhost`、`motionAllowed` | 消えるときの動き |
+### 部品
+
+| 部品 | 内容 | 素の JS | React |
+| --- | --- | --- | --- |
+| `Sight` | 照準。左右のボタンに操作・メニュー・フォームを割り当てる。名前と説明の引き出し線も描く | ○ | ○ |
+| `Sheet`、`Drum` | スマホで下から出るシート、回して選ぶ型の一覧 | ○ | ○ |
+| `HudFrame` | 角を切った枠 | ○ | ○ |
+| `HudSheet` | 枠の付いた、下から出るシートの中身 | `Sheet` に含む | ○ |
+| `leaveGhost`、`motionAllowed` | 消えるときの動き | ○ | ○ |
+| `usePresence`、`useLeaveGhost` | 同じものの React のフック | | ○ |
+
+輪のまわりに描き足すには、素の JS では `decorate: (svg, g, open) => …`、React では子に渡す関数を使います。
 
 設計の考え方は [docs/design.md](docs/design.md) にあります。
 

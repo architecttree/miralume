@@ -16,13 +16,23 @@ export default tseslint.config(
     },
   },
   {
-    // The library needs React only (docs/design.md).
+    // The library needs nothing, and src/react/ React only (docs/design.md).
     files: ["src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "src/react/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ regex: "^(?!\\./)|^\\./react" }] },
+      ],
+    },
+  },
+  {
+    files: ["src/react/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [{ regex: "^(?!\\./|react$|react-dom$)" }] },
+        { patterns: [{ regex: "^(?!\\.\\.?/|react$|react-dom$)" }] },
       ],
     },
   },

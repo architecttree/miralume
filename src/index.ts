@@ -1,21 +1,14 @@
-export { Drum } from "./Drum.tsx";
-export { HudFrame, HudSheet } from "./HudFrame.tsx";
+export { Drum, type DrumItem, type DrumOptions } from "./Drum.ts";
+export { sightGeometry, type SightGeometry } from "./geometry.ts";
+export { HudFrame, type HudFrameOptions } from "./HudFrame.ts";
 export type { SightTitle } from "./leader.ts";
-export {
-  leaveGhost,
-  motionAllowed,
-  useLeaveGhost,
-  usePresence,
-  type Presence,
-} from "./motion.ts";
-export { Sheet } from "./Sheet.tsx";
-export { Sight, type SightProps } from "./Sight.tsx";
-export type { SightGeometry } from "./geometry.ts";
+export { leaveGhost, motionAllowed } from "./motion.ts";
+export { Sheet, type SheetOptions } from "./Sheet.ts";
+export { Sight, type SightOpen, type SightOptions } from "./Sight.ts";
 export type {
   Box,
   DataAttributes,
   SightAction,
-  SightDecoration,
   SightForm,
   SightFormLabels,
   SightLabels,
