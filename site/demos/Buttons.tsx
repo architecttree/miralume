@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sight, type SightAction, type SightForm, type SightMenu } from "miralume";
+import { Sight, type SightAction, type SightForm, type SightMenu } from "miralume/react";
 import { useSize } from "./useSize.ts";
 
 export function Buttons() {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sight } from "miralume";
+import { Sight } from "miralume/react";
 import { useSize } from "./useSize.ts";
 
 export function Port() {

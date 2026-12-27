@@ -5,8 +5,9 @@ import type {
   SightMenu,
   SightMenuItem,
   SightMode,
-  SightProps,
+  SightOptions,
 } from "miralume";
+import type { SightProps } from "miralume/react";
 
 /** A property's type and what it does. Every property of the library's
  * types must be here, or the type check fails. */
@@ -48,6 +49,37 @@ export const sight: Rows<SightProps> = {
     "輪のまわりに SVG を描き足す関数",
   ],
 };
+
+/** What only the sight without React takes. */
+export const plainSight: Rows<Omit<SightOptions, keyof SightProps>> = {
+  decorate: [
+    "(svg, g, open) => void",
+    "輪のまわりに描き足す。照準を描くたびに呼ばれ、前に svg に入れたものは残っている",
+  ],
+  onOpenChange: [
+    '(open: "left" | "right" | null) => void',
+    "メニューかフォームが開いたとき、閉じたとき",
+  ],
+};
+
+export const parts: [string, string, string][] = [
+  [
+    "new Sight(canvas, options)",
+    "update, close, destroy",
+    "canvas は、図と同じ大きさで position を指定した箱",
+  ],
+  ["new Drum(el, options)", "update", "el は空の要素。外すときは要素ごと外す"],
+  [
+    "new HudFrame(panel, options)",
+    "update, destroy",
+    "panel は枠を付ける要素。position を指定しておく",
+  ],
+  [
+    "new Sheet(content, options)",
+    "destroy",
+    "作ると開き、destroy で閉じる。content は中に入れる要素",
+  ],
+];
 
 export const action: Rows<Omit<SightAction, "kind">> = {
   label: ["string", "ボタンの名前"],
