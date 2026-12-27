@@ -6,6 +6,8 @@
 
 A glowing look for screens over a diagram, in plain JavaScript and for React: a sight round what is selected, menus wired to it, cut-corner frames and their motion.
 
+**マニュアル**: https://architecttree.github.io/miralume/ （部品を動かしながら読めます）
+
 > まだ 0.x なので、使い方が変わることがあります。
 
 ## 使い方
@@ -105,7 +107,10 @@ Node 24 を使います。
 ```sh
 npm ci
 npm run check   # lint、型検査、テスト、ビルド
+npm run site    # マニュアル（site/）を開く
 ```
+
+マニュアルは、main に入ると GitHub Pages に出ます。部品のプロパティを足したら `site/reference.tsx` に説明を書きます（ないと型検査が失敗します）。
 
 ## ライセンス
 

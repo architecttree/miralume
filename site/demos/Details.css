@@ -1,0 +1,52 @@
+/* 枠は、position を指定した親の大きさに合わせて描かれる。 */
+.panel {
+  position: absolute;
+  z-index: 6;
+  top: 16px;
+  right: 0;
+  bottom: 16px;
+  width: min(230px, 62%);
+}
+
+/* 背景は自分で塗り、枠と同じ形（角を 10px 切る）に抜く。 */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--surface);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+
+/* 見出しの下の線は、上から 40px の高さに引かれる。 */
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel-open {
+    animation: panel-in 0.2s ease-out;
+  }
+  .panel-closing {
+    animation: panel-in 0.2s ease-in reverse forwards;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}

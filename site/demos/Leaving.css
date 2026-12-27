@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .notice.leaving {
+    animation: notice-out 0.22s ease-in forwards;
+  }
+}
+
+@keyframes notice-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}

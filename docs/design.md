@@ -35,6 +35,14 @@ React の `Sight` の子に関数を渡すと（素の JS では `decorate`）�
 
 React の `Sight` は `display: contents` の `<div>` を 1 つ置き、その中を本体に任せる。React の `Sheet` だけは中身が React のものなので、要素も React が作り、計算だけを本体と共有する。部品はページに載ってから描くので、サーバーでの描画（SSR）の HTML には中身が出ない。
 
+## マニュアル
+
+`site/` に置き、GitHub Pages に出す（`.github/workflows/pages.yml`）。npm の版には入れない。
+
+- **見本のコードは、動いているコードそのもの**: `site/demos/` のファイルを、動かすのと同じものから文字として読み込んで表示する。説明と動きがずれないため。
+- **miralume 自身で作る**: 公開した版ではなく `src/` を使う。このため、まだ公開していない変更も載る。
+- **プロパティの表は型で守る**: `site/reference.tsx` は部品の型の全項目を求める。
+
 ## 進め方
 
 1. ArchitectTree の中で切り離す（済み）。
