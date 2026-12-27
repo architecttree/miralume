@@ -1,0 +1,49 @@
+name: Publish
+
+# Publishes the version in package.json to npm, when someone presses "Run
+# workflow". There is no npm token: npm trusts this file by name (the
+# package's Trusted Publisher setting), so renaming it breaks publishing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # lets npm check that this workflow is the publisher
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main, not on $GITHUB_REF_NAME."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # what we publish does not come from a cache
+      - name: Check that the version is new
+        run: |
+          package=$(node -p "const p = require('./package.json'); p.name + '@' + p.version")
+          if [ -n "$(npm view "$package" version 2>/dev/null)" ]; then
+            echo "::error::$package is already on npm. Raise the version in package.json first."
+            exit 1
+          fi
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+      # npm ci also builds dist/ (the prepare script).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm publish
+      - run: echo "Published [$PACKAGE](https://www.npmjs.com/package/${PACKAGE%@*}/v/${PACKAGE##*@})" >> "$GITHUB_STEP_SUMMARY"
