@@ -1,6 +1,6 @@
 # miralume
 
-図の上に重ねる、光る線の UI 部品です。CSS と素の JavaScript だけで動き、React 用の部品も付いています。選んだ要素を囲む照準、照準から線でつながるメニュー、角を切った枠、開閉の動きと、その配色をまとめています。
+図の上に重ねる、光る線の UI 部品です。CSS と素の JavaScript だけで動きます。HTML のタグで書くことも、React の部品として使うこともできます。選んだ要素を囲む照準、照準から線でつながるメニュー、角を切った枠、開閉の動きと、その配色をまとめています。
 
 名前は mira（照準）と lume（灯り）から付けました。ArchitectTree と juiz の画面で共通に使うために作っています。
 
@@ -17,6 +17,38 @@ npm install miralume
 ```
 
 実行時の依存はありません。スタイルは、アプリ自身の CSS の後に読み込みます。
+
+### HTML
+
+照準の中身をタグで書き、操作をイベントで受け取ります。
+
+```html
+<!-- 図と同じ大きさの、position と data-canvas="future" を指定した箱。 -->
+<div id="diagram" data-canvas="future">
+  <div id="camera">Camera</div>
+
+  <miralume-sight for="camera" label="選択中">
+    <miralume-title slot="leader" name="Camera">写真を撮る</miralume-title>
+    <miralume-menu slot="right" label="つなぐ" icon="M5 12h14">
+      <button value="push">push</button>
+      <button value="pull">pull</button>
+    </miralume-menu>
+  </miralume-sight>
+</div>
+```
+
+```js
+import "miralume/elements";
+import "miralume/styles.css";
+
+const diagram = document.querySelector("#diagram");
+diagram.addEventListener("miralume-pick", (event) => {
+  const { target, slot, value } = event.detail;
+  console.log(target.id, slot, value); // camera right push
+});
+```
+
+照準は `for` の要素を囲み、動いても追いかけます。部品を置く場所（スロット）は `left`、`right`、`leader`（引き出し線）です。ビルドをしないページで動く例は [examples/elements.html](examples/elements.html) に、タグと属性の一覧はマニュアルにあります。
 
 ### 素の JavaScript
 
@@ -53,8 +85,8 @@ sight.destroy(); // 消える動きをしてから、いなくなる
 ビルドをしないページでは、1 つのファイルを読み込むと `miralume.Sight` のように使えます。動く例は [examples/plain.html](examples/plain.html) にあります。
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.2/styles.css" />
-<script src="https://cdn.jsdelivr.net/npm/miralume@0.2/dist/miralume.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.3/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/miralume@0.3/dist/miralume.min.js"></script>
 ```
 
 ### React

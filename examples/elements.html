@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja" data-theme="future">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>照準を HTML で書く例</title>
+    <!-- 先に npm run build で dist/ を作り、このファイルをブラウザで開く。 -->
+    <link rel="stylesheet" href="../styles.css" />
+    <script src="../dist/miralume.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+      }
+      #diagram {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .node {
+        position: absolute;
+        width: 140px;
+        height: 60px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="diagram">
+      <button class="node" id="camera" style="left: 40%; top: 25%">
+        Camera
+      </button>
+      <button class="node" id="robot" style="left: 50%; top: 62%">Robot</button>
+
+      <miralume-sight for="camera" label="選択中">
+        <miralume-title slot="leader" name="Camera" details="詳細">
+          写真を撮る
+        </miralume-title>
+        <miralume-form
+          slot="left"
+          label="属性を追加"
+          name-label="名前"
+          type-label="型"
+          none-label="なし"
+          add-label="追加"
+        >
+          <option value="integer">Integer</option>
+          <option value="real" selected>Real</option>
+        </miralume-form>
+        <miralume-menu slot="right" label="つなぐ" icon="M5 12h14">
+          <button value="push" data-count="2">push</button>
+          <button value="pull">pull</button>
+        </miralume-menu>
+      </miralume-sight>
+    </div>
+    <script>
+      const diagram = document.getElementById("diagram");
+      const sight = diagram.querySelector("miralume-sight");
+      const title = sight.querySelector("miralume-title");
+      const docs = { camera: "写真を撮る", robot: "カメラを運ぶ" };
+
+      diagram.addEventListener("click", (event) => {
+        const node = event.target.closest(".node");
+        if (node) {
+          title.setAttribute("name", node.textContent.trim());
+          title.textContent = docs[node.id];
+          sight.setAttribute("for", node.id); // 滑るように移る
+        } else if (event.target === diagram) sight.removeAttribute("for");
+      });
+      diagram.addEventListener("miralume-pick", (event) => {
+        const { target, slot, value } = event.detail;
+        console.log(target.id, slot, value);
+      });
+      diagram.addEventListener("miralume-add", (event) => {
+        const { target, name, type } = event.detail;
+        console.log(target.id, name, type);
+      });
+    </script>
+  </body>
+</html>

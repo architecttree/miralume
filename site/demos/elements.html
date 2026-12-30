@@ -1,0 +1,19 @@
+<button class="node" id="gripper" style="left: 10%; top: 12%">Gripper</button>
+<button class="node" id="wheel" style="left: 46%; top: 54%">Wheel</button>
+<span class="said"></span>
+
+<miralume-sight for="gripper" label="選択中">
+  <miralume-title slot="leader" name="Gripper" details="詳細を開く">
+    物をつかむ
+  </miralume-title>
+  <miralume-button
+    slot="left"
+    label="動かす"
+    value="run"
+    icon="M8 5l11 7-11 7z"
+  ></miralume-button>
+  <miralume-menu slot="right" label="つなぐ" icon="M5 12h14M13 6l6 6-6 6">
+    <button value="push" data-count="2">push</button>
+    <button value="pull">pull</button>
+  </miralume-menu>
+</miralume-sight>
