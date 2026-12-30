@@ -1,3 +1,5 @@
+import { dockWith, MiralumeDock, type MiralumeOpenChangeDetail } from "./dock.ts";
+import { Base, NARROW, positioned, tell } from "./element.ts";
 import { Sight, type SightOpen, type SightOptions } from "./Sight.ts";
 import type {
   Box,
@@ -26,8 +28,7 @@ const ICONS = {
   form: "M12 5v14M5 12h14",
 };
 
-/** Under this width the sight is a phone's, unless `narrow` says. */
-const NARROW = 600;
+export { MiralumeDock, type MiralumeOpenChangeDetail };
 
 export type MiralumePickDetail = {
   slot: string;
@@ -49,22 +50,24 @@ export type MiralumeAddDetail = {
   target: Element;
 };
 
-export type MiralumeOpenChangeDetail = { slot: string; open: boolean };
+export type MiralumeTargetDetail = {
+  /** What the sight is on now, and what it was on; null, nothing. */
+  target: Element | null;
+  previous: Element | null;
+};
 
 declare global {
   interface HTMLElementTagNameMap {
     "miralume-sight": MiralumeSight;
+    "miralume-dock": MiralumeDock;
   }
   interface HTMLElementEventMap {
     "miralume-pick": CustomEvent<MiralumePickDetail>;
     "miralume-add": CustomEvent<MiralumeAddDetail>;
+    "miralume-target": CustomEvent<MiralumeTargetDetail>;
     "miralume-open-change": CustomEvent<MiralumeOpenChangeDetail>;
   }
 }
-
-/** On a server there are no elements to extend: it can be imported there,
- * and does nothing. */
-const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
 
 /** What the parts say, but for where the sight goes. */
 type Said = Pick<
@@ -192,23 +195,31 @@ export class MiralumeSight extends Base {
           )
         : [];
     };
+    // The leader line keeps off the panels, and its button goes while the
+    // tab it opens shows.
+    const docks = [...canvas.querySelectorAll("miralume-dock")];
+    const opens = this.querySelector("miralume-title")?.getAttribute("opens");
+    const shows = !!opens && dockWith(opens, canvas)?.open === opens;
     const view = { w: canvas.clientWidth, h: canvas.clientHeight };
     const where = {
       rect: place(at),
       view,
       avoid: boxes("avoid"),
-      covers: boxes("covers"),
+      covers: [
+        ...boxes("covers"),
+        ...docks.map((dock) => place(dock.getBoundingClientRect())),
+      ],
     };
-    const drawn = JSON.stringify(where);
+    const drawn = JSON.stringify([where, shows]);
     if (this.said && target === this.on && drawn === this.drawn) return;
     this.drawn = drawn;
-    this.on = target;
     this.said ??= this.read();
     const id = target.id || nameOf(target);
     const narrow = this.getAttribute("narrow");
     const options: SightOptions = {
       ...where,
       ...this.said,
+      onOpenDetails: shows ? undefined : this.said.onOpenDetails,
       id,
       port: this.hasAttribute("small") ? id : null,
       narrow: narrow === null ? view.w < NARROW : narrow !== "false",
@@ -217,14 +228,22 @@ export class MiralumeSight extends Base {
     };
     if (this.sight) this.sight.update(options);
     else this.sight = new Sight(this.box!, options);
+    this.goes(target);
   }
 
   private leave(within?: Element) {
     const { sight } = this;
     this.sight = null;
-    this.on = null;
     sight?.close();
     sight?.destroy(within);
+    this.goes(null);
+  }
+
+  private goes(target: Element | null) {
+    const previous = this.on;
+    this.on = target;
+    if (target !== previous)
+      tell<MiralumeTargetDetail>(this, "miralume-target", { target, previous });
   }
 
   private read(): Said {
@@ -248,7 +267,7 @@ export class MiralumeSight extends Base {
       right: this.button("right") as SightAction | SightMenu | null,
       title: title ? { name, doc: textOf(title) } : null,
       onOpenDetails: details
-        ? () => this.picked("leader", "details")
+        ? () => this.picked("leader", "details", title!)
         : undefined,
       labels: {
         sight: this.getAttribute("label") ?? name,
@@ -270,7 +289,8 @@ export class MiralumeSight extends Base {
         label: label || textOf(part),
         icon: icon ?? ICONS.button,
         data,
-        onClick: () => this.picked(slot, part.getAttribute("value") ?? ""),
+        onClick: () => 
+          this.picked(slot, part.getAttribute("value") ?? "", part),
       };
     const buttons = [...part.querySelectorAll("button")];
     if (part.localName === "miralume-menu")
@@ -290,7 +310,12 @@ export class MiralumeSight extends Base {
             data: dataOf(button),
           };
         }),
-        onPick: (value) => this.picked(slot, value),
+        onPick: (value) =>
+          this.picked(
+            slot,
+            value,
+            buttons.find((button) => button.value === value) ?? part,
+          ),
       };
     const types = [...part.querySelectorAll("option")];
     return {
@@ -309,7 +334,7 @@ export class MiralumeSight extends Base {
           }))
         : undefined,
       onAdd: (name, type, typed, mode) =>
-        this.tell<MiralumeAddDetail>(slot, "miralume-add", {
+        tell<MiralumeAddDetail>(part, "miralume-add", {
           slot,
           name,
           type,
@@ -320,13 +345,18 @@ export class MiralumeSight extends Base {
     };
   }
 
-  private picked(slot: string, value: string) {
-    if (this.on)
-      this.tell<MiralumePickDetail>(slot, "miralume-pick", {
-        slot,
-        value,
-        target: this.on,
-      });
+  /** `by` is the part, or the menu's item, that was pressed. */
+  private picked(slot: string, value: string, by: Element) {
+    const target = this.on;
+    if (!target) return;
+    tell<MiralumePickDetail>(this.parts.get(slot) ?? this, "miralume-pick", {
+      slot,
+      value,
+      target,
+    });
+    const opens = by.getAttribute("opens") ?? by.getAttribute("data-opens");
+    const dock = opens && this.canvas && dockWith(opens, this.canvas);
+    if (dock) dock.open = opens;
   }
 
   private opened(open: SightOpen) {
@@ -334,25 +364,12 @@ export class MiralumeSight extends Base {
     this.open = open;
     for (const slot of [was, open])
       if (slot)
-        this.tell<MiralumeOpenChangeDetail>(slot, "miralume-open-change", {
-          slot,
-          open: slot === open,
-        });
+        tell<MiralumeOpenChangeDetail>(
+          this.parts.get(slot) ?? this,
+          "miralume-open-change",
+          { slot, open: slot === open },
+        );
   }
-
-  private tell<T>(slot: string, type: string, detail: T) {
-    (this.parts.get(slot) ?? this).dispatchEvent(
-      new CustomEvent<T>(type, { bubbles: true, composed: true, detail }),
-    );
-  }
-}
-
-/** The box that what is placed in `el` is placed in. */
-function positioned(el: Element): HTMLElement {
-  let at = el.parentElement;
-  while (at && getComputedStyle(at).position === "static")
-    at = at.parentElement;
-  return at ?? document.documentElement;
 }
 
 /** Names for targets without an id, to tell one from another. */
@@ -393,5 +410,8 @@ function formLabels(form: Element | undefined): SightFormLabels | undefined {
   };
 }
 
-if (globalThis.customElements && !customElements.get("miralume-sight"))
+if (globalThis.customElements && !customElements.get("miralume-sight")) {
+  // The panels first: the sight reads which tab is open.
+  customElements.define("miralume-dock", MiralumeDock);
   customElements.define("miralume-sight", MiralumeSight);
+}

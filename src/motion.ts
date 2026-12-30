@@ -16,6 +16,9 @@ export const LEADER_LEAVE_MS = 300;
  * `sight-wire-out`, `sight-pop-out` and `sight-sheet-out`. */
 export const SIGHT_MENU_LEAVE_MS = 180;
 
+/** How long a panel at the canvas's side takes to fold, as `dock-fold`. */
+export const DOCK_FOLD_MS = 200;
+
 /** Whether things may move: not when the OS asks for less motion, and not
  * where that cannot be asked (tests in jsdom). */
 export function motionAllowed(): boolean {

@@ -1020,3 +1020,247 @@ form.sight-sheet input {
 .sight-drum.sight-drum-bad .sight-drum-item[aria-selected="true"] {
   color: #fff;
 }
+/* A panel floating at a side of the canvas (<miralume-dock>), closed to the
+   strip of its tabs. Until its script has run only its place is kept. */
+miralume-dock {
+  --cut: 10px;
+  --sight: var(--neon);
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100% - 28px);
+  color: var(--text);
+}
+
+miralume-dock[side="left"] {
+  right: auto;
+  left: 14px;
+}
+
+miralume-dock:is([data-state="open"], [data-state="closing"]) {
+  bottom: 14px;
+}
+
+/* The darkened glass, cut on a slant like the frame; the tabs' strip is
+   lit from the screen's edge. */
+miralume-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+        270deg,
+        color-mix(in srgb, var(--neon) 16%, transparent),
+        transparent 70%
+      )
+      0 0 / 100% 40px no-repeat,
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface) 35%, var(--bg)) 80%,
+      transparent
+    );
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut))
+  );
+}
+
+miralume-dock[side="left"]::before {
+  background:
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--neon) 16%, transparent),
+        transparent 70%
+      )
+      0 0 / 100% 40px no-repeat,
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface) 35%, var(--bg)) 80%,
+      transparent
+    );
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+/* Clear of the bracket in the inner corner. */
+.dock-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px 0 26px;
+}
+
+miralume-dock[side="left"] .dock-head {
+  padding: 0 26px 0 14px;
+}
+
+.dock-tabs {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+miralume-dock button:is(.dock-tab, .dock-close) {
+  flex: none;
+  margin: 0;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+miralume-dock[data-state="open"] button.dock-tab[aria-selected="false"] {
+  color: var(--muted);
+}
+
+miralume-dock button.dock-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--neon) 14%, transparent);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+miralume-dock button:is(.dock-tab, .dock-close):is(:hover, :focus-visible) {
+  color: var(--neon);
+}
+
+miralume-dock button:is(.dock-tab, .dock-close):focus-visible {
+  outline: 1px solid var(--neon);
+  outline-offset: -2px;
+}
+
+.dock-count {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+miralume-dock button.dock-close {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+
+.dock-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Hidden, a tab keeps what is in it. */
+miralume-tab {
+  display: none;
+}
+
+miralume-tab[data-shown] {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 14px 14px;
+}
+
+/* On a phone each strip has half of the width, and the open panel is a
+   drawer over the canvas. */
+miralume-dock[data-narrow]:not([data-state="open"], [data-state="closing"]) {
+  width: auto;
+  max-width: calc(50% - 18px);
+}
+
+miralume-dock[data-narrow]:is([data-state="open"], [data-state="closing"]) {
+  z-index: 8;
+}
+
+miralume-dock[data-narrow][data-state="open"] {
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
+}
+
+miralume-dock[data-narrow] button:is(.dock-tab, .dock-close) {
+  min-height: 40px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* It unfolds down from its strip and folds back. The clip is wider than
+     the panel for the glow of its frame. */
+  miralume-dock[data-state="open"]:not([data-narrow]) {
+    animation: dock-unfold 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  miralume-dock[data-state="closing"]:not([data-narrow]) {
+    animation: dock-fold 0.2s ease-in forwards;
+  }
+
+  miralume-dock[data-state="open"] > miralume-tab {
+    animation: sight-fade 0.2s ease-out 0.06s both;
+  }
+
+  miralume-dock[data-narrow] {
+    --off: calc(100% + 28px);
+  }
+
+  miralume-dock[data-narrow][side="left"] {
+    --off: calc(-100% - 28px);
+  }
+
+  miralume-dock[data-narrow][data-state="open"] {
+    animation: dock-slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  miralume-dock[data-narrow][data-state="closing"] {
+    animation: dock-slide 0.2s ease-in reverse forwards;
+  }
+}
+
+@keyframes dock-unfold {
+  from {
+    clip-path: inset(-12px -12px calc(100% - 40px) -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+
+@keyframes dock-fold {
+  from {
+    clip-path: inset(-12px);
+  }
+  to {
+    clip-path: inset(-12px -12px calc(100% - 40px) -12px);
+  }
+}
+
+@keyframes dock-slide {
+  from {
+    transform: translateX(var(--off));
+  }
+}
