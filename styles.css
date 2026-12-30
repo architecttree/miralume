@@ -19,6 +19,18 @@
   --neon: #22e4ff;
 }
 
+/* The parts written in a <miralume-sight> are read, and drawn as its. */
+miralume-sight {
+  display: contents;
+}
+
+miralume-title,
+miralume-button,
+miralume-menu,
+miralume-form {
+  display: none;
+}
+
 /* More drawn round the ring by the app (Sight's children). */
 .sight-decoration {
   position: absolute;

@@ -184,3 +184,92 @@ export const motion: [string, string, string][] = [
     "動かしてよいか。OS の「視差効果を減らす」などの設定に従う",
   ],
 ];
+
+export const slots: [string, string, string][] = [
+  ["left", "miralume-button, miralume-menu, miralume-form", "左のボタン"],
+  ["right", "miralume-button, miralume-menu", "右のボタン"],
+  ["leader", "miralume-title", "引き出し線"],
+];
+
+const button: [string, string, string][] = [
+  ["label", "文字", "ボタンの名前"],
+  ["icon", "SVG のパス", "24 × 24。省くと、部品ごとの決まった形になる"],
+];
+
+export const tags: [tag: string, rows: [string, string, string][]][] = [
+  [
+    "miralume-sight",
+    [
+      ["for", "id", "囲む要素。外すと照準が消え、変えると滑るように移る"],
+      ["label", "文字", "照準の読み上げ用の名前。省くと引き出し線の名前"],
+      ["small", "", "付けると小さな輪になる（ポートなど）"],
+      [
+        "narrow",
+        "true / false",
+        "スマホ用の表示にするか。省くと、図の幅が 600px 未満のとき",
+      ],
+      ["avoid", "CSS セレクター", "ボタンと引き出し線が避ける要素"],
+      ["covers", "CSS セレクター", "引き出し線だけが避ける要素"],
+      ["target", "Element（JS のみ）", "id のない要素を囲むとき。for より優先"],
+      ["decorate", "関数（JS のみ）", "「描き足す」の関数と同じ"],
+      ["close()", "関数（JS のみ）", "開いているメニューやフォームを閉じる"],
+    ],
+  ],
+  [
+    "miralume-title",
+    [
+      ["name", "文字", "引き出し線に書く名前"],
+      ["details", "文字", "付けると、線の先にこの名前のボタンが出る"],
+      ["（中身）", "文字", "名前の下に書く説明"],
+    ],
+  ],
+  ["miralume-button", [...button, ["value", "文字", "イベントで届く値"]]],
+  [
+    "miralume-menu",
+    [
+      ...button,
+      ["heading", "文字", "メニューの名前。省くと label と同じ"],
+      [
+        "（中身）",
+        "<button value>",
+        "項目。data-count と data-count-label で件数を出せる",
+      ],
+    ],
+  ],
+  [
+    "miralume-form",
+    [
+      ...button,
+      ["（中身）", "<option value>", "型。selected を付けたものから始まる"],
+      [
+        "（中身）",
+        "<button value>",
+        "追加するものの種類。data-suffix は確認の表示で名前の後に付く",
+      ],
+      ["other-label", "文字", "付けると、型の最後に、名前を入力する項目が出る"],
+      [
+        "name-label, type-label, none-label, type-name-label, type-name-hint, add-label, modes-label",
+        "文字",
+        "フォームの文言。省くと英語",
+      ],
+    ],
+  ],
+];
+
+export const events: [string, string, string][] = [
+  [
+    "miralume-pick",
+    "{ slot, value, target }",
+    "ボタンかメニューの項目を押した。引き出し線のボタンでは value が details",
+  ],
+  [
+    "miralume-add",
+    "{ slot, name, type, typed, mode, target }",
+    "フォームで追加した。型を入力したときは type が null で、typed に入る",
+  ],
+  [
+    "miralume-open-change",
+    "{ slot, open }",
+    "メニューかフォームが開いた、閉じた",
+  ],
+];

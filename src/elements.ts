@@ -1,0 +1,397 @@
+import { Sight, type SightOpen, type SightOptions } from "./Sight.ts";
+import type {
+  Box,
+  DataAttributes,
+  SightAction,
+  SightForm,
+  SightFormLabels,
+  SightMenu,
+} from "./types.ts";
+
+/* The sight written in HTML: `<miralume-sight for="id">`, with its parts
+ * inside, each in the slot its `slot` names. The parts are only read, never
+ * shown; `Sight` draws them. What is done with them comes as events, from
+ * the part, that bubble. */
+
+/** The slots there are, and the parts each takes. */
+const SLOTS: Record<string, string[]> = {
+  left: ["miralume-button", "miralume-menu", "miralume-form"],
+  right: ["miralume-button", "miralume-menu"],
+  leader: ["miralume-title"],
+};
+
+const ICONS = {
+  button: "M5 12h14M13 6l6 6-6 6",
+  menu: "M5 7h14M5 12h14M5 17h14",
+  form: "M12 5v14M5 12h14",
+};
+
+/** Under this width the sight is a phone's, unless `narrow` says. */
+const NARROW = 600;
+
+export type MiralumePickDetail = {
+  slot: string;
+  /** The `value` of what was pressed; "details" for the leader's button. */
+  value: string;
+  /** What the sight is on. */
+  target: Element;
+};
+
+export type MiralumeAddDetail = {
+  slot: string;
+  name: string;
+  /** The `value` of the type chosen, "" for none; null with `typed` the
+   * name typed for "other…". */
+  type: string | null;
+  typed: string;
+  /** The `value` of the button chosen, in a form that has some. */
+  mode?: string;
+  target: Element;
+};
+
+export type MiralumeOpenChangeDetail = { slot: string; open: boolean };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "miralume-sight": MiralumeSight;
+  }
+  interface HTMLElementEventMap {
+    "miralume-pick": CustomEvent<MiralumePickDetail>;
+    "miralume-add": CustomEvent<MiralumeAddDetail>;
+    "miralume-open-change": CustomEvent<MiralumeOpenChangeDetail>;
+  }
+}
+
+/** On a server there are no elements to extend: it can be imported there,
+ * and does nothing. */
+const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
+
+/** What the parts say, but for where the sight goes. */
+type Said = Pick<
+  SightOptions,
+  "left" | "right" | "title" | "onOpenDetails" | "labels"
+>;
+
+/** `Sight` round the element whose id is `for`, followed as it moves. Put it
+ * in the canvas, a positioned box, outside what zooms. */
+export class MiralumeSight extends Base {
+  /** Draws more round the ring; see `SightOptions`. */
+  decorate: SightOptions["decorate"];
+
+  private given: Element | null = null;
+  /** What the sight is drawn in, an element of its own in this one. */
+  private box: HTMLElement | null = null;
+  private sight: Sight | null = null;
+  private on: Element | null = null;
+  private open: SightOpen = null;
+  /** The part of each slot. */
+  private parts = new Map<string, Element>();
+  private said: Said | null = null;
+  /** Where everything was when last drawn. */
+  private drawn = "";
+  private canvas: HTMLElement | null = null;
+  private home: Node | null = null;
+  private observer: MutationObserver | null = null;
+  private frame = 0;
+
+  /** The element it is on, for one without an id; it goes before `for`. */
+  get target(): Element | null {
+    if (this.given) return this.given;
+    const id = this.getAttribute("for");
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return id ? (root.getElementById?.(id) ?? null) : null;
+  }
+
+  set target(target: Element | null) {
+    this.given = target;
+    this.follow();
+  }
+
+  /** Closes the menu or the form that is open. */
+  close() {
+    this.sight?.close();
+  }
+
+  connectedCallback() {
+    // Set before this was defined, it is the element's own: over the setter.
+    if (Object.hasOwn(this, "target")) {
+      const { target } = this;
+      delete (this as { target?: unknown }).target;
+      this.given = target;
+    }
+    this.home = this.parentNode;
+    this.canvas = positioned(this);
+    this.box = document.createElement("div");
+    this.box.style.display = "contents";
+    this.append(this.box);
+    this.observer = new MutationObserver(() => this.changed());
+    this.changed();
+  }
+
+  disconnectedCallback() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.observer?.disconnect();
+    // This is off the page already: the sight fades where this was.
+    if (this.sight && this.box && this.home?.isConnected) {
+      this.home.appendChild(this.box);
+      this.leave(this.box);
+    } else this.leave();
+    this.box?.remove();
+    this.box = null;
+  }
+
+  /** The parts, or this one's attributes, are not what they were. */
+  private changed() {
+    this.said = null;
+    // Each part and not this: the sight itself is drawn in here.
+    this.observer?.disconnect();
+    this.observer?.observe(this, { childList: true, attributes: true });
+    for (const part of this.children)
+      if (part !== this.box)
+        this.observer?.observe(part, {
+          attributes: true,
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
+    this.follow();
+  }
+
+  /** Looks each frame where the target is, as no event tells that it has
+   * moved; with nothing to be on, it does not look. */
+  private follow() {
+    if (this.frame || !this.box) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.draw();
+      if (this.given || this.getAttribute("for")) this.follow();
+    });
+  }
+
+  private draw() {
+    const { target, canvas } = this;
+    const at = target?.isConnected ? target.getBoundingClientRect() : null;
+    // Not on the page, or not shown.
+    if (!target || !canvas || !at || (!at.width && !at.height)) {
+      this.leave();
+      return;
+    }
+    const c = canvas.getBoundingClientRect();
+    const place = (b: DOMRect): Box => ({
+      x: b.left - c.left - canvas.clientLeft,
+      y: b.top - c.top - canvas.clientTop,
+      w: b.width,
+      h: b.height,
+    });
+    const boxes = (name: string) => {
+      const selector = this.getAttribute(name);
+      return selector
+        ? [...document.querySelectorAll(selector)].map((el) =>
+            place(el.getBoundingClientRect()),
+          )
+        : [];
+    };
+    const view = { w: canvas.clientWidth, h: canvas.clientHeight };
+    const where = {
+      rect: place(at),
+      view,
+      avoid: boxes("avoid"),
+      covers: boxes("covers"),
+    };
+    const drawn = JSON.stringify(where);
+    if (this.said && target === this.on && drawn === this.drawn) return;
+    this.drawn = drawn;
+    this.on = target;
+    this.said ??= this.read();
+    const id = target.id || nameOf(target);
+    const narrow = this.getAttribute("narrow");
+    const options: SightOptions = {
+      ...where,
+      ...this.said,
+      id,
+      port: this.hasAttribute("small") ? id : null,
+      narrow: narrow === null ? view.w < NARROW : narrow !== "false",
+      decorate: this.decorate && ((...all) => this.decorate?.(...all)),
+      onOpenChange: (open) => this.opened(open),
+    };
+    if (this.sight) this.sight.update(options);
+    else this.sight = new Sight(this.box!, options);
+  }
+
+  private leave(within?: Element) {
+    const { sight } = this;
+    this.sight = null;
+    this.on = null;
+    sight?.close();
+    sight?.destroy(within);
+  }
+
+  private read(): Said {
+    this.parts.clear();
+    for (const part of this.children) {
+      if (part === this.box) continue;
+      const slot = part.getAttribute("slot") ?? "";
+      if (!SLOTS[slot]?.includes(part.localName))
+        console.warn(
+          `miralume: <${part.localName}> does not go in the slot "${slot}"`,
+        );
+      else if (this.parts.has(slot))
+        console.warn(`miralume: the slot "${slot}" takes one part`);
+      else this.parts.set(slot, part);
+    }
+    const title = this.parts.get("leader");
+    const name = title?.getAttribute("name") ?? "";
+    const details = title?.getAttribute("details");
+    return {
+      left: this.button("left"),
+      right: this.button("right") as SightAction | SightMenu | null,
+      title: title ? { name, doc: textOf(title) } : null,
+      onOpenDetails: details
+        ? () => this.picked("leader", "details")
+        : undefined,
+      labels: {
+        sight: this.getAttribute("label") ?? name,
+        details: details ?? undefined,
+        form: formLabels(this.parts.get("left")),
+      },
+    };
+  }
+
+  private button(slot: string): SightAction | SightMenu | SightForm | null {
+    const part = this.parts.get(slot);
+    if (!part) return null;
+    const label = part.getAttribute("label") ?? "";
+    const icon = part.getAttribute("icon");
+    const data = dataOf(part);
+    if (part.localName === "miralume-button")
+      return {
+        kind: "action",
+        label: label || textOf(part),
+        icon: icon ?? ICONS.button,
+        data,
+        onClick: () => this.picked(slot, part.getAttribute("value") ?? ""),
+      };
+    const buttons = [...part.querySelectorAll("button")];
+    if (part.localName === "miralume-menu")
+      return {
+        kind: "menu",
+        label,
+        title: part.getAttribute("heading") ?? label,
+        icon: icon ?? ICONS.menu,
+        data,
+        items: buttons.map((button) => {
+          const { count, countLabel } = button.dataset;
+          return {
+            key: button.value,
+            label: textOf(button),
+            count: count ? Number(count) : undefined,
+            countLabel,
+            data: dataOf(button),
+          };
+        }),
+        onPick: (value) => this.picked(slot, value),
+      };
+    const types = [...part.querySelectorAll("option")];
+    return {
+      kind: "form",
+      label,
+      icon: icon ?? ICONS.form,
+      data,
+      types: types.map((o) => ({ key: o.value, label: textOf(o) })),
+      initial: types.find((o) => o.defaultSelected)?.value ?? "",
+      other: part.hasAttribute("other-label"),
+      modes: buttons.length
+        ? buttons.map((button) => ({
+            key: button.value,
+            label: textOf(button),
+            suffix: button.dataset.suffix,
+          }))
+        : undefined,
+      onAdd: (name, type, typed, mode) =>
+        this.tell<MiralumeAddDetail>(slot, "miralume-add", {
+          slot,
+          name,
+          type,
+          typed,
+          mode,
+          target: this.on!,
+        }),
+    };
+  }
+
+  private picked(slot: string, value: string) {
+    if (this.on)
+      this.tell<MiralumePickDetail>(slot, "miralume-pick", {
+        slot,
+        value,
+        target: this.on,
+      });
+  }
+
+  private opened(open: SightOpen) {
+    const was = this.open;
+    this.open = open;
+    for (const slot of [was, open])
+      if (slot)
+        this.tell<MiralumeOpenChangeDetail>(slot, "miralume-open-change", {
+          slot,
+          open: slot === open,
+        });
+  }
+
+  private tell<T>(slot: string, type: string, detail: T) {
+    (this.parts.get(slot) ?? this).dispatchEvent(
+      new CustomEvent<T>(type, { bubbles: true, composed: true, detail }),
+    );
+  }
+}
+
+/** The box that what is placed in `el` is placed in. */
+function positioned(el: Element): HTMLElement {
+  let at = el.parentElement;
+  while (at && getComputedStyle(at).position === "static")
+    at = at.parentElement;
+  return at ?? document.documentElement;
+}
+
+/** Names for targets without an id, to tell one from another. */
+const names = new WeakMap<Element, string>();
+let named = 0;
+
+function nameOf(target: Element): string {
+  const name = names.get(target) ?? `miralume-target-${++named}`;
+  names.set(target, name);
+  return name;
+}
+
+const textOf = (el: Element) =>
+  (el.textContent ?? "").replace(/\s+/g, " ").trim();
+
+/** The part's `data-*` attributes, for the button drawn for it. */
+function dataOf(el: Element): DataAttributes {
+  return Object.fromEntries(
+    [...el.attributes]
+      .filter((a) => a.name.startsWith("data-"))
+      .map((a) => [a.name, a.value]),
+  );
+}
+
+function formLabels(form: Element | undefined): SightFormLabels | undefined {
+  if (form?.localName !== "miralume-form") return undefined;
+  const label = (name: string, otherwise: string) =>
+    form.getAttribute(`${name}-label`) ?? otherwise;
+  return {
+    name: label("name", "Name"),
+    type: label("type", "Type"),
+    none: label("none", "None"),
+    other: label("other", ""),
+    typeName: label("type-name", "Type name"),
+    typeNameHint: form.getAttribute("type-name-hint") ?? undefined,
+    add: label("add", "Add"),
+    modes: label("modes", "Kind"),
+  };
+}
+
+if (globalThis.customElements && !customElements.get("miralume-sight"))
+  customElements.define("miralume-sight", MiralumeSight);

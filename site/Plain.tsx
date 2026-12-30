@@ -1,14 +1,19 @@
 import { useEffect, useRef } from "react";
-import markup from "./demos/plain.html?raw";
-import { start } from "./demos/plain.js";
 
-/** The sample without React, let run in this page. */
-export function Plain() {
+/** A sample without React, let run in this page. Both never change. */
+export function Plain({
+  markup,
+  start,
+}: {
+  markup: string;
+  start: (canvas: HTMLElement) => (() => void) | void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
     canvas.innerHTML = markup;
-    return start(canvas);
-  }, []);
+    const stop = start(canvas);
+    return () => stop?.();
+  }, [markup, start]);
   return <div ref={ref} className="canvas plain" />;
 }

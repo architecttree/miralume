@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     emptyOutDir: false,
     lib: {
-      entry: "src/index.ts",
+      entry: "src/script.ts",
       name: "miralume",
       formats: ["iife"],
       fileName: () => "miralume.min.js",

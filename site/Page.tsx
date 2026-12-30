@@ -4,6 +4,10 @@ import { Palette } from "./Palette.tsx";
 import { Plain } from "./Plain.tsx";
 import plainHtml from "./demos/plain.html?raw";
 import plainCode from "./demos/plain.js?raw";
+import { start as startPlain } from "./demos/plain.js";
+import elementsHtml from "./demos/elements.html?raw";
+import elementsCode from "./demos/elements.js?raw";
+import { start as startElements } from "./demos/elements.js";
 import * as ref from "./reference.tsx";
 import { Buttons } from "./demos/Buttons.tsx";
 import buttonsCode from "./demos/Buttons.tsx?raw";
@@ -29,6 +33,7 @@ const REPOSITORY = "https://github.com/architecttree/miralume";
 
 const SECTIONS = [
   ["start", "はじめる"],
+  ["html", "HTML で書く"],
   ["plain", "素の JavaScript で使う"],
   ["first", "React で使う"],
   ["buttons", "左右のボタン"],
@@ -87,7 +92,7 @@ function Table({
       </thead>
       <tbody>
         {rows.map(([name, type, about]) => (
-          <tr key={name}>
+          <tr key={name + type}>
             <th scope="row">
               <code>{name}</code>
             </th>
@@ -118,7 +123,7 @@ export function Page() {
         <h1>図の上に、照準を重ねる</h1>
         <p>
           miralume は、図の上に重ねる光る線の UI
-          部品です。素の JavaScript でも React でも使えます。選んだ要素を囲む照準と、そこから線でつながるメニューやフォーム、枠、開閉の動きが入っています。下の図で要素を選んで、左右のボタンを押してみてください。
+          部品です。HTML でも、素の JavaScript でも、React でも使えます。選んだ要素を囲む照準と、そこから線でつながるメニューやフォーム、枠、開閉の動きが入っています。下の図で要素を選んで、左右のボタンを押してみてください。
         </p>
       </div>
       <Hero />
@@ -152,13 +157,58 @@ export function Page() {
             </Code>
           </Section>
 
+          <Section id="html">
+            <p>
+              照準の中身を HTML
+              のタグで書き、操作をイベントで受け取れます。<code>for</code>{" "}
+              に図の要素の <code>id</code>{" "}
+              を書くと、照準がその要素を囲み、動いても追いかけます。図の要素は、HTML
+              か SVG の要素にします。
+            </p>
+            <Plain markup={elementsHtml} start={startElements} />
+            <Code name="elements.html">{elementsHtml}</Code>
+            <Code name="elements.js">{elementsCode}</Code>
+            <p>
+              <code>&lt;miralume-sight&gt;</code> は、図と同じ大きさで{" "}
+              <code>position</code>{" "}
+              を指定した箱の中の、拡大やスクロールをする部分の外に置きます。ビルドをしないページでは、下の「素の
+              JavaScript で使う」にある 1
+              つのファイルを読み込むだけで、タグも使えます。
+            </p>
+            <h3>スロットと部品</h3>
+            <p>
+              部品をどこに置くかは <code>slot</code> で決めます。1
+              つのスロットに入る部品は 1 つです。
+            </p>
+            <Table of={ref.slots} first="スロット" second="入る部品" />
+            <h3>属性</h3>
+            <p>
+              部品に付けた <code>data-*</code>{" "}
+              の属性は、描かれるボタンにも付きます。属性や中身を後から書き換えると、照準も変わります。
+            </p>
+            {ref.tags.map(([tag, rows]) => (
+              <div key={tag}>
+                <h4>
+                  <code>{`<${tag}>`}</code>
+                </h4>
+                <Table of={rows} second="値" />
+              </div>
+            ))}
+            <h3>イベント</h3>
+            <p>
+              部品から出て親へ伝わるので、図の箱でまとめて受けられます。
+              <code>target</code> は、照準が囲んでいる要素です。
+            </p>
+            <Table of={ref.events} first="イベント" second="detail" />
+          </Section>
+
           <Section id="plain">
             <p>
               どの部品も、<code>new 部品(要素, 設定)</code>{" "}
               で作り、<code>update(変えるもの)</code>{" "}
               で変え、<code>destroy()</code> で外します。
             </p>
-            <Plain />
+            <Plain markup={plainHtml} start={startPlain} />
             <Code name="plain.html">{plainHtml}</Code>
             <Code name="plain.js">{plainCode}</Code>
             <p>
@@ -167,7 +217,7 @@ export function Page() {
             </p>
             <Code name="index.html">
               {
-                '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.2/styles.css" />\n<script src="https://cdn.jsdelivr.net/npm/miralume@0.2/dist/miralume.min.js"></script>'
+                '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.3/styles.css" />\n<script src="https://cdn.jsdelivr.net/npm/miralume@0.3/dist/miralume.min.js"></script>'
               }
             </Code>
             <h3>部品の作り方</h3>

@@ -20,6 +20,7 @@
     "checkJs": true,
     "paths": {
       "miralume": ["./src/index.ts"],
+      "miralume/elements": ["./src/elements.ts"],
       "miralume/react": ["./src/react/index.ts"]
     }
   },

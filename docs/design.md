@@ -8,8 +8,11 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 
 - **本体は何にも依存しない**: 部品は CSS と素の JavaScript で書き、React 用（`src/react/`）はそれを包むだけにする。React を使わない人やプロジェクトも使えるように、0.2.0 で分けた。図のライブラリ（React Flow など）、翻訳、状態管理も使わない。ESLint の `no-restricted-imports` で守る。
 - **入口は `miralume` が素の JS、`miralume/react` が React**: React の部品の名前と props は 0.1.0 と同じに保つ。`react` と `react-dom` は、なくてもよい peerDependencies にする。
+- **HTML のタグは、`Sight` の上の薄い層にする**（`miralume/elements`、0.3.0）: `<miralume-sight>` は中の部品を読んで `Sight` に渡し、操作を親へ伝わるイベントにするだけで、自分では描かない。`miralume` だけを読み込む人にタグを登録しないように、入口を分ける。`<script>` 用のファイルには両方を入れる。
+- **照準の枠を「スロット」と呼ぶ**: 部品は `slot` 属性で場所を選び、1 つのスロットに 1 つ入る。今は `left`、`right`、`leader`。Shadow DOM は使わない。使うと、アプリが `.sight-ring` などに当てている CSS が効かなくなるため。
+- **タグの照準は、囲む要素の場所を毎フレーム調べる**: 要素が動いたことを知らせる仕組みがブラウザにないため。変わったときだけ描き直し、囲む要素がなければ調べない。Canvas に描く図は対象にしない。
 - **描き直しても要素を作り直さない**: 作り直すと、出るときの動きがもう一度始まり、フォーカスと入力中の文字も失われる。`src/dom.ts` の `Root` が、前との違いだけをページに反映する。自分が描いたもの以外には触れない。
-- **`<script>` 用に 1 ファイルも作る**: `dist/miralume.min.js`（`miralume` というグローバル変数）。
+- **`<script>` 用に 1 ファイルも作る**: `dist/miralume.min.js`（`miralume` というグローバル変数）。中身は `src/script.ts`。
 - **場所は画面上の四角形で受け取る**: 節点の座標を四角形に直すのは、アプリ側の薄い包みの仕事にする。
 - **文言は受け取る**: `labels` などで渡す。`data-tour` のような属性は、ボタンや項目の `data` で渡す。
 - **CSS は 1 つのファイル**: どちらの入口でも同じ `styles.css` をアプリの CSS の後に読む。
@@ -25,6 +28,7 @@ ArchitectTree と juiz の管理画面で、使用感をそろえ、同じ部品
 | 部品 | ファイル |
 | --- | --- |
 | `Sight` | `src/Sight.ts`、フォームは `SightForm.ts`、位置の計算は `geometry.ts` |
+| HTML のタグ | `src/elements.ts` |
 | 引き出し線 | `src/SightLeader.ts`、`leader.ts` |
 | `Sheet`、`Drum`、`HudFrame` | 同名のファイル |
 | 消えるときの動き | `src/motion.ts` |
