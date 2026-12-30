@@ -15,12 +15,30 @@ type Side = {
 /** A button that does one thing at once. */
 export type SightAction = Side & { kind: "action"; onClick: () => void };
 
+/** A button that is on or off. It does not change by itself: `pressed` is
+ * given again. */
+export type SightToggle = Side & {
+  kind: "toggle";
+  pressed: boolean;
+  /** Told what it is to be. */
+  onToggle: (pressed: boolean) => void;
+};
+
+/** A button that opens an element of the app's own. The element stays
+ * where it is on the page, in the canvas's box: it is placed and shown
+ * while open (on a phone, at the bottom of the screen). */
+export type SightPopup = Side & { kind: "popup"; el: HTMLElement };
+
 export type SightMenuItem = {
   key: string;
   label: string;
   /** A number after the label (how many it reaches), and in words. */
   count?: number;
   countLabel?: string;
+  /** Shown, but not to be picked. */
+  disabled?: boolean;
+  /** Red: it takes something away. */
+  danger?: boolean;
   data?: DataAttributes;
 };
 
@@ -52,6 +70,8 @@ export type SightForm = Side & {
   /** What is added, chosen in the form, the first at first; `suffix`
    * follows the name in the preview. */
   modes?: SightMode[];
+  /** Its words, where they are not the sight's. */
+  labels?: SightFormLabels;
   /** `type` is a key of `types`, "" for none, or null with `typed` the
    * name typed for "other…"; `mode` the key of the mode chosen. */
   onAdd: (
@@ -60,6 +80,33 @@ export type SightForm = Side & {
     typed: string,
     mode?: string,
   ) => void;
+};
+
+/** What a button of the sight can be. */
+export type SightButton =
+  | SightAction
+  | SightToggle
+  | SightMenu
+  | SightForm
+  | SightPopup;
+
+/** Good, to be looked at, or wrong; none, the sight's own color. */
+export type SightState = "ok" | "warn" | "error";
+
+/** A few words or a number at the arc's opening. */
+export type SightBadge = {
+  text: string;
+  /** What it says in words. */
+  label?: string;
+  state?: SightState;
+};
+
+/** How full something is, drawn outside the arc. */
+export type SightGauge = {
+  /** From 0 to 1. */
+  value: number;
+  label: string;
+  state?: SightState;
 };
 
 /** The words of the form. */

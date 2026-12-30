@@ -1,0 +1,32 @@
+<button class="node" id="motor" style="left: 26%; top: 44%">Motor</button>
+<button class="node" id="battery" style="left: 50%; top: 80%">Battery</button>
+
+<miralume-sight for="motor" label="選択中">
+  <miralume-title slot="leader" name="Motor" details="性質" opens="props">
+    車輪を回す
+  </miralume-title>
+  <miralume-toggle
+    slot="top"
+    label="固定"
+    value="pin"
+    icon="M12 21v-7M7 14h10l-2-4V4H9v6z"
+  ></miralume-toggle>
+  <miralume-menu slot="right" label="操作">
+    <button value="copy">複製</button>
+    <button value="issues" data-opens="issues">イシューを見る</button>
+    <button value="remove" data-danger>削除…</button>
+  </miralume-menu>
+  <miralume-popup slot="bottom" label="設定">
+    <label>速さ <input type="range" min="0" max="100" value="68" /></label>
+  </miralume-popup>
+  <miralume-badge slot="corner" state="warn" label="警告が 2 件">2</miralume-badge>
+  <miralume-gauge slot="ring" value="0.68" label="速さ"></miralume-gauge>
+</miralume-sight>
+
+<miralume-dock side="right" label="右のパネル" close-label="閉じる">
+  <miralume-tab name="props" label="性質"><p class="props"></p></miralume-tab>
+  <miralume-tab name="issues" label="イシュー" count="2">
+    <p>熱くなりすぎる</p>
+    <p>音が大きい</p>
+  </miralume-tab>
+</miralume-dock>

@@ -66,7 +66,8 @@ const BUTTON_GAP = 6;
  * (from 1 o'clock running left, else from 11 o'clock running right), else
  * down. Kept off `avoid` (the +
  * button, the floating panels). Null where it fits nowhere, or where the
- * ring is not drawn (zoomed in on the node). */
+ * ring is not drawn (zoomed in on the node). Folded, it stays `clear` above
+ * the ring's middle, off a button there. */
 export function leaderGeometry(
   g: SightGeometry,
   view: { w: number; h: number },
@@ -74,6 +75,7 @@ export function leaderGeometry(
   narrow = false,
   avoid: Box[] = [],
   button = 0,
+  clear = 0,
 ): LeaderGeometry | null {
   if (!g.ring) return null;
   const want = Math.min(
@@ -114,7 +116,7 @@ export function leaderGeometry(
         y: round(g.cy - Math.sin(at) * from),
       };
       const kneeY = Math.min(
-        g.cy - g.arc - FOLD_CLEAR - below,
+        g.cy - Math.max(g.arc + FOLD_CLEAR, clear) - below,
         start.y - FOLD_MIN_RISE,
       );
       knee = {

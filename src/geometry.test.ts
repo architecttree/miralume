@@ -4,6 +4,7 @@ import {
   RAIL_STEP,
   arcPath,
   panelPlace,
+  railColumn,
   railLayout,
   sightGeometry,
 } from "./geometry.ts";
@@ -137,4 +138,38 @@ test("a menu on the left goes left, unless only the right has room", () => {
       .side;
   expect(at(500)).toBe("left");
   expect(at(100)).toBe("right");
+});
+
+test("a panel goes first to the side of its button", () => {
+  const g = sightGeometry({ x: 420, y: 360, w: 160, h: 80 }, VIEW);
+  const size = { w: 200, h: 120 };
+  expect(panelPlace(g, size, VIEW, "right").side).toBe("right");
+  const above = panelPlace(g, size, VIEW, "top");
+  expect(above.side).toBe("above");
+  expect(above.y + size.h).toBeLessThan(g.cy - g.arc);
+  // Straight up out of the button.
+  expect(above.wire).toMatch(/^M500 [\d.]+V[\d.]+$/);
+  expect(panelPlace(g, size, VIEW, "bottom").side).toBe("below");
+  const high = sightGeometry({ x: 420, y: 60, w: 160, h: 80 }, VIEW);
+  expect(panelPlace(high, size, VIEW, "top").side).toBe("right");
+});
+
+test("a menu above goes up, or beside the ring without room", () => {
+  const g = sightGeometry({ x: 420, y: 360, w: 160, h: 80 }, VIEW);
+  const up = railColumn(g, "top", 3, VIEW).items;
+  expect(up.map((i) => i.y)).toEqual([...up.map((i) => i.y)].sort((a, b) => a - b));
+  expect(up[2]!.y).toBeLessThan(g.cy - g.arc);
+  const down = railColumn(g, "bottom", 3, VIEW).items;
+  expect(down[0]!.y).toBeGreaterThan(g.cy + g.arc);
+  const high = sightGeometry({ x: 420, y: 60, w: 160, h: 80 }, VIEW);
+  const beside = railColumn(high, "top", 3, VIEW).items;
+  expect(beside[0]!.x).toBeGreaterThan(high.cx + high.arc);
+});
+
+test("by the canvas's edge, the button above comes onto it", () => {
+  const at = (y: number) => sightGeometry({ x: 420, y, w: 160, h: 80 }, VIEW);
+  expect(at(20).top.y).toBe(25);
+  expect(at(20).bottom.y).toBe(at(20).cy + at(20).r);
+  // Not with the node itself off the canvas.
+  expect(at(-100).top.y).toBeLessThan(0);
 });

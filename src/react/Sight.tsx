@@ -9,11 +9,8 @@ import {
 import { usePart } from "./usePart.ts";
 
 /** Draws more round the sight, given where its ring and arc are, and the
- * side whose menu or form is open, if one is. */
-export type SightDecoration = (
-  g: SightGeometry,
-  open: "left" | "right" | null,
-) => ReactNode;
+ * slot whose menu, form or popup is open, if one is. */
+export type SightDecoration = (g: SightGeometry, open: SightOpen) => ReactNode;
 
 export type SightProps = Omit<
   SightOptions,
@@ -31,6 +28,7 @@ export type SightProps = Omit<
  * positioned box of the canvas's size, so it keeps its size at any zoom. */
 export function Sight(props: SightProps) {
   const { id, port, rect, view, left, right, title, onOpenDetails } = props;
+  const { top, bottom, badge, gauge } = props;
   const { avoid, covers, narrow, labels, children } = props;
   const [open, setOpen] = useState<SightOpen>(null);
   /** Where `children` draw: an element of the sight's own. */
@@ -43,6 +41,10 @@ export function Sight(props: SightProps) {
     view,
     left,
     right,
+    top,
+    bottom,
+    badge,
+    gauge,
     title,
     onOpenDetails,
     avoid,

@@ -8,6 +8,9 @@ import { start as startPlain } from "./demos/plain.js";
 import elementsHtml from "./demos/elements.html?raw";
 import elementsCode from "./demos/elements.js?raw";
 import { start as startElements } from "./demos/elements.js";
+import slotsHtml from "./demos/slots.html?raw";
+import slotsCode from "./demos/slots.js?raw";
+import { start as startSlots } from "./demos/slots.js";
 import * as ref from "./reference.tsx";
 import { Buttons } from "./demos/Buttons.tsx";
 import buttonsCode from "./demos/Buttons.tsx?raw";
@@ -36,7 +39,7 @@ const SECTIONS = [
   ["html", "HTML で書く"],
   ["plain", "素の JavaScript で使う"],
   ["first", "React で使う"],
-  ["buttons", "左右のボタン"],
+  ["buttons", "ボタン"],
   ["details", "引き出し線と詳細パネル"],
   ["draw", "描き足す"],
   ["port", "ポートを囲む"],
@@ -181,6 +184,19 @@ export function Page() {
               つのスロットに入る部品は 1 つです。
             </p>
             <Table of={ref.slots} first="スロット" second="入る部品" />
+            <h3>小窓、左右のパネル、バッジ、ゲージ</h3>
+            <p>
+              下のボタンは、自由に HTML
+              を書ける小窓を開きます。引き出し線のボタンと、メニューの「イシューを見る」は、右のパネルのタブを開きます。別の要素を選ぶと、
+              <code>miralume-target</code>{" "}
+              を受けてパネルの中身を書き換えます。要素を選んだだけでは、パネルは開きません。
+            </p>
+            <Plain markup={slotsHtml} start={startSlots} tall />
+            <Code name="slots.html">{slotsHtml}</Code>
+            <Code name="slots.js">{slotsCode}</Code>
+            <p>
+              パネルは、図の箱の中ならどこに書いてもかまいません。照準のないページでも使えます。
+            </p>
             <h3>属性</h3>
             <p>
               部品に付けた <code>data-*</code>{" "}
@@ -217,7 +233,7 @@ export function Page() {
             </p>
             <Code name="index.html">
               {
-                '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.3/styles.css" />\n<script src="https://cdn.jsdelivr.net/npm/miralume@0.3/dist/miralume.min.js"></script>'
+                '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.4/styles.css" />\n<script src="https://cdn.jsdelivr.net/npm/miralume@0.4/dist/miralume.min.js"></script>'
               }
             </Code>
             <h3>部品の作り方</h3>
@@ -256,15 +272,16 @@ export function Page() {
 
           <Section id="buttons">
             <p>
-              照準の左右に 1 つずつボタンを置けます。<code>kind</code>{" "}
-              で、すぐ実行する <code>action</code>、項目を選ぶ{" "}
-              <code>menu</code>、名前と型を入力する <code>form</code>{" "}
-              から選びます。<code>form</code>{" "}
-              を置けるのは左だけです。メニューは、出す側に場所がなければ反対側に出ます。
+              照準の左右と上下に 1 つずつボタンを置けます。<code>kind</code>{" "}
+              で、すぐ実行する <code>action</code>、オンとオフを切り替える{" "}
+              <code>toggle</code>、項目を選ぶ <code>menu</code>
+              、名前と型を入力する <code>form</code>、自分の要素を開く{" "}
+              <code>popup</code>{" "}
+              から選びます。メニューは、出す側に場所がなければ別の側に出ます。
             </p>
             <Buttons />
             <Code name="Buttons.tsx">{buttonsCode}</Code>
-            <h3>3 つに共通のプロパティと onClick</h3>
+            <h3>どのボタンにも共通のプロパティと onClick</h3>
             <p>
               <code>onClick</code> は <code>action</code> だけのものです。
             </p>
@@ -277,6 +294,10 @@ export function Page() {
             <Table of={ref.form} />
             <h3>form の切り替え（SightMode）</h3>
             <Table of={ref.mode} />
+            <h3>toggle</h3>
+            <Table of={ref.toggle} />
+            <h3>popup</h3>
+            <Table of={ref.popup} />
           </Section>
 
           <Section id="details">

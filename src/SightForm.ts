@@ -1,6 +1,6 @@
 import { h, type Child } from "./dom.ts";
 import { Drum, type DrumItem } from "./Drum.ts";
-import { panelPlace, type SightGeometry } from "./geometry.ts";
+import { panelPlace, type SightGeometry, type SightSlot } from "./geometry.ts";
 import { SIGHT_MENU_LEAVE_MS } from "./motion.ts";
 import type { SightForm, SightFormLabels } from "./types.ts";
 
@@ -15,6 +15,8 @@ export type FormOptions = {
   narrow: boolean;
   labels: SightFormLabels;
   form: SightForm;
+  /** The button it is wired to. */
+  from: SightSlot;
 };
 
 /** A name, and the type turned up on a drum like a slot machine's reel;
@@ -71,7 +73,7 @@ export class SightFormPanel {
    * form alone, to go in a sheet. */
   view(options: FormOptions): Child[] {
     this.options = options;
-    const { g, view, narrow, labels, form } = options;
+    const { g, view, narrow, labels, form, from } = options;
     const { label, types, other, modes } = form;
     const items = this.items();
     this.index = Math.min(this.index, items.length - 1);
@@ -81,8 +83,9 @@ export class SightFormPanel {
     // A name alone: nothing to type it by.
     const drum = types.length > 0 || other;
     const type = typed ? this.typeName || "…" : chosen.key ? chosen.label : "";
-    // Beside the ring, wired to the left button.
-    const place = panelPlace(g, { w: FORM_WIDTH, h: FORM_HEIGHT }, view);
+    // Beside the ring, wired to its button.
+    const size = { w: FORM_WIDTH, h: FORM_HEIGHT };
+    const place = panelPlace(g, size, view, from);
     this.drum?.update({ label: labels.type, items });
     return [
       // Closed, the form and its wire go as they came, backwards; on a

@@ -6,6 +6,8 @@ import type {
   SightMenuItem,
   SightMode,
   SightOptions,
+  SightPopup,
+  SightToggle,
 } from "miralume";
 import type { SightProps } from "miralume/react";
 
@@ -25,13 +27,17 @@ export const sight: Rows<SightProps> = {
     "スマホの幅なら true。ボタンが 44px になり、メニューとフォームは下からのシートになる",
   ],
   labels: ["SightLabels", "読み上げなどに使う文言"],
-  left: [
-    "SightAction | SightMenu | SightForm | null",
-    "左のボタン。なければ出ない",
+  left: ["SightButton | null", "左のボタン。なければ出ない"],
+  right: ["SightButton | null", "右のボタン"],
+  top: ["SightButton | null", "上のボタン。ポートの照準では出ない"],
+  bottom: ["SightButton | null", "下のボタン。ポートの照準では出ない"],
+  badge: [
+    "{ text, label?, state? } | null",
+    "弧の切れ目に出す短い文字。state は ok・warn・error。ポートの照準では出ない",
   ],
-  right: [
-    "SightAction | SightMenu | null",
-    "右のボタン。フォームは置けない",
+  gauge: [
+    "{ value, label, state? } | null",
+    "弧の外に描くゲージ。value は 0 から 1",
   ],
   title: [
     "{ name, doc? } | null",
@@ -57,8 +63,8 @@ export const plainSight: Rows<Omit<SightOptions, keyof SightProps>> = {
     "輪のまわりに描き足す。照準を描くたびに呼ばれ、前に svg に入れたものは残っている",
   ],
   onOpenChange: [
-    '(open: "left" | "right" | null) => void',
-    "メニューかフォームが開いたとき、閉じたとき",
+    "(open: SightSlot | null) => void",
+    "メニュー、フォーム、小窓が開いたとき、閉じたとき",
   ],
 };
 
@@ -102,6 +108,8 @@ export const item: Rows<SightMenuItem> = {
   count: ["number", "名前の後の件数"],
   countLabel: ["string", "件数の説明。シートでは件数の代わりに出る"],
   data: ["DataAttributes", "項目に付ける data-* 属性"],
+  disabled: ["boolean", "押せない項目にする"],
+  danger: ["boolean", "消すなどの操作として、赤く出す"],
 };
 
 export const form: Rows<
@@ -114,9 +122,26 @@ export const form: Rows<
     "最後に「その他」を足す。types が空でこれも false なら、名前だけのフォームになる",
   ],
   modes: ["SightMode[]", "追加するものの切り替え。2 つ以上で表示される"],
+  labels: ["SightFormLabels", "このフォームだけの文言。省くと Sight の labels.form"],
   onAdd: [
     "(name, type, typed, mode?) => void",
     "type は型の key で、「なし」は空文字、「その他」は null。そのとき typed に入力した型の名前が入る",
+  ],
+};
+
+export const toggle: Rows<
+  Omit<SightToggle, "kind" | "label" | "icon" | "data">
+> = {
+  pressed: ["boolean", "オンかどうか。自分では変わらないので、渡し直す"],
+  onToggle: ["(pressed: boolean) => void", "押したとき。次の状態を受け取る"],
+};
+
+export const popup: Rows<
+  Omit<SightPopup, "kind" | "label" | "icon" | "data">
+> = {
+  el: [
+    "HTMLElement",
+    "開く要素。図の箱の中に置いておく。場所は移さず、開いている間だけ見せる",
   ],
 };
 
@@ -129,14 +154,14 @@ export const mode: Rows<SightMode> = {
 export const labels: Rows<SightLabels> = {
   sight: ["string", "照準全体の名前"],
   details: ["string", "詳細を開くボタンの名前。onOpenDetails を渡すとき"],
-  form: ["SightFormLabels", "フォームの文言。left にフォームを置くとき"],
+  form: ["SightFormLabels", "フォームの文言。フォームを置くとき"],
 };
 
 export const geometry: [string, string, string][] = [
   ["g.cx, g.cy", "number", "輪の中心"],
   ["g.r", "number", "輪の半径"],
   ["g.arc", "number", "外側の弧の半径。描き足すものはこれより外に置く"],
-  ["open", '"left" | "right" | null', "メニューかフォームが開いている側"],
+  ["open", "SightSlot | null", "メニュー、フォーム、小窓が開いている場所"],
 ];
 
 export const drum: [string, string, string][] = [
@@ -186,9 +211,14 @@ export const motion: [string, string, string][] = [
 ];
 
 export const slots: [string, string, string][] = [
-  ["left", "miralume-button, miralume-menu, miralume-form", "左のボタン"],
-  ["right", "miralume-button, miralume-menu", "右のボタン"],
+  [
+    "left, right, top, bottom",
+    "miralume-button, -toggle, -menu, -form, -popup",
+    "左、右、上、下のボタン。small の照準では左と右だけ",
+  ],
   ["leader", "miralume-title", "引き出し線"],
+  ["corner", "miralume-badge", "弧の切れ目"],
+  ["ring", "miralume-gauge", "弧の外"],
 ];
 
 const button: [string, string, string][] = [
@@ -220,10 +250,33 @@ export const tags: [tag: string, rows: [string, string, string][]][] = [
     [
       ["name", "文字", "引き出し線に書く名前"],
       ["details", "文字", "付けると、線の先にこの名前のボタンが出る"],
+      ["opens", "タブの name", "そのボタンで開くパネルのタブ"],
       ["（中身）", "文字", "名前の下に書く説明"],
     ],
   ],
-  ["miralume-button", [...button, ["value", "文字", "イベントで届く値"]]],
+  [
+    "miralume-button",
+    [
+      ...button,
+      ["value", "文字", "イベントで届く値"],
+      ["opens", "タブの name", "押すと開くパネルのタブ"],
+    ],
+  ],
+  [
+    "miralume-toggle",
+    [
+      ...button,
+      ["value", "文字", "イベントで届く値"],
+      ["pressed", "", "オンのとき付く。押すと付いたり外れたりする"],
+    ],
+  ],
+  [
+    "miralume-popup",
+    [
+      ...button,
+      ["（中身）", "HTML", "小窓の中身。スマホでは画面の下から出る"],
+    ],
+  ],
   [
     "miralume-menu",
     [
@@ -232,7 +285,7 @@ export const tags: [tag: string, rows: [string, string, string][]][] = [
       [
         "（中身）",
         "<button value>",
-        "項目。data-count と data-count-label で件数を出せる",
+        "項目。data-count と data-count-label で件数、data-danger で赤、disabled で押せない項目、data-opens で開くタブ",
       ],
     ],
   ],
@@ -254,13 +307,47 @@ export const tags: [tag: string, rows: [string, string, string][]][] = [
       ],
     ],
   ],
+  [
+    "miralume-badge",
+    [
+      ["（中身）", "文字", "短い文字か数"],
+      ["label", "文字", "読み上げ用の説明"],
+      ["state", "ok / warn / error", "色。省くと照準の色"],
+    ],
+  ],
+  [
+    "miralume-gauge",
+    [
+      ["value", "0 から 1", "割合"],
+      ["label", "文字", "読み上げ用の名前"],
+      ["state", "ok / warn / error", "色。省くと照準の色"],
+    ],
+  ],
+  [
+    "miralume-dock",
+    [
+      ["side", "left / right", "図のどちらの端に浮かべるか"],
+      ["open", "タブの name", "開いているタブ。外すとタブの帯だけになる"],
+      ["label", "文字", "読み上げ用の名前"],
+      ["close-label", "文字", "閉じるボタンの名前。省くと英語"],
+    ],
+  ],
+  [
+    "miralume-tab",
+    [
+      ["name", "文字", "タブを区別する値"],
+      ["label", "文字", "タブの名前"],
+      ["count", "文字", "名前の後の件数"],
+      ["（中身）", "HTML", "パネルの中身。閉じても残る"],
+    ],
+  ],
 ];
 
 export const events: [string, string, string][] = [
   [
     "miralume-pick",
-    "{ slot, value, target }",
-    "ボタンかメニューの項目を押した。引き出し線のボタンでは value が details",
+    "{ slot, value, pressed, target }",
+    "ボタンかメニューの項目を押した。pressed は切り替えだけに入る。引き出し線のボタンでは value が details",
   ],
   [
     "miralume-add",
@@ -269,7 +356,12 @@ export const events: [string, string, string][] = [
   ],
   [
     "miralume-open-change",
-    "{ slot, open }",
-    "メニューかフォームが開いた、閉じた",
+    "{ slot, open } か { tab, open }",
+    "メニュー、フォーム、小窓、パネルのタブが開いた、閉じた",
+  ],
+  [
+    "miralume-target",
+    "{ target, previous }",
+    "照準が別の要素に移った、出た、消えた。ないときは null",
   ],
 ];
