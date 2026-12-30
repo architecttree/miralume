@@ -26,6 +26,8 @@ export type LeaderOptions = {
   title: SightTitle;
   narrow: boolean;
   avoid: Box[];
+  /** How far above the ring's middle it folds back at least. */
+  clear?: number;
   /** The name of the button to the details. */
   detailsLabel?: string;
   /** Opens the element's details, from a button past the line's end;
@@ -116,7 +118,8 @@ export class SightLeader {
   }
 
   private draw() {
-    const { g, view, narrow, avoid, detailsLabel, onDetails } = this.options;
+    const { g, view, narrow, avoid, clear, detailsLabel, onDetails } =
+       this.options;
     const { name, doc } = this.texts();
     const written: Writing = this.now ?? {
       name,
@@ -128,7 +131,7 @@ export class SightLeader {
     const lines = doc ? (narrow ? 1 : 2) : 0;
     const button = onDetails ? (narrow ? BUTTON_NARROW : BUTTON) : 0;
     const label = { w: this.width, lines };
-    const l = leaderGeometry(g, view, label, narrow, avoid, button);
+    const l = leaderGeometry(g, view, label, narrow, avoid, button, clear);
     const icon = l?.button ? Math.round(l.button.size * 0.55) : 0;
     this.root.render(
       {

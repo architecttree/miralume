@@ -1,9 +1,13 @@
 import { h, Root, type Child, type VNode } from "./dom.ts";
 import {
   arcPath,
+  BADGE_HEIGHT,
+  badgePlace,
+  railColumn,
   railLayout,
   sightGeometry,
   type SightGeometry,
+  type SightSlot,
 } from "./geometry.ts";
 import type { SightTitle } from "./leader.ts";
 import {
@@ -13,13 +17,15 @@ import {
   SIGHT_LEAVE_MS,
   SIGHT_MENU_LEAVE_MS,
 } from "./motion.ts";
+import { hidePopup, SightPopupPanel } from "./popup.ts";
 import { Sheet } from "./Sheet.ts";
 import { SightFormPanel } from "./SightForm.ts";
 import { SightLeader, type LeaderOptions } from "./SightLeader.ts";
 import type {
   Box,
-  SightAction,
-  SightForm,
+  SightBadge,
+  SightButton,
+  SightGauge,
   SightLabels,
   SightMenu,
 } from "./types.ts";
@@ -29,8 +35,12 @@ import type {
 const LEADER_AFTER_DRAW_MS = 440;
 const LEADER_AFTER_GLIDE_MS = 220;
 
-/** The side whose menu or form is open, if one is. */
-export type SightOpen = "left" | "right" | null;
+export type { SightSlot };
+
+const SLOTS: SightSlot[] = ["right", "left", "top", "bottom"];
+
+/** The slot whose menu, form or popup is open, if one is. */
+export type SightOpen = SightSlot | null;
 
 export type SightOptions = {
   /** What it is on (data-sight-node). */
@@ -42,8 +52,15 @@ export type SightOptions = {
   rect: Box;
   /** The canvas's size on the screen. */
   view: { w: number; h: number };
-  left?: SightAction | SightForm | SightMenu | null;
-  right?: SightAction | SightMenu | null;
+  left?: SightButton | null;
+  right?: SightButton | null;
+  /** Above and below the ring; not on a port. */
+  top?: SightButton | null;
+  bottom?: SightButton | null;
+  /** At the arc's opening; not on a port. */
+  badge?: SightBadge | null;
+  /** Outside the arc. */
+  gauge?: SightGauge | null;
   /** Its name and description, written along the leader line; none
    * without a name. */
   title?: SightTitle | null;
@@ -77,6 +94,7 @@ export class Sight {
   private decoration: SVGSVGElement | null = null;
   private leader: SightLeader | null = null;
   private form: SightFormPanel | null = null;
+  private popup: SightPopupPanel | null = null;
   /** A phone's sheet, put over the whole screen outside the canvas. */
   private sheet: { of: Sheet; root: Root } | null = null;
   /** Where the sight was last drawn, and on which node. */
@@ -98,7 +116,7 @@ export class Sight {
     if (this.on() !== was) this.close();
   }
 
-  /** Closes the menu or the form that is open. */
+  /** Closes what is open. */
   close() {
     this.setOpen(null);
   }
@@ -107,6 +125,8 @@ export class Sight {
    * itself taken off, pass that as `within`: it fades in its place. */
   destroy(within?: Element) {
     this.listen(false);
+    this.popup?.close();
+    this.popup = null;
     this.root.clear(within);
     this.sheet?.of.destroy();
     this.sheet = null;
@@ -117,11 +137,19 @@ export class Sight {
   }
 
   private setOpen(open: SightOpen) {
-    if (open === this.open) return;
+    const was = this.open;
+    if (open === was) return;
+    // What had the focus is hidden now.
+    const back = !open && this.popup?.el.contains(document.activeElement);
     this.open = open;
     this.form = null;
     this.listen(open !== null);
     this.draw();
+    this.popup?.focus();
+    if (back)
+      this.el
+        ?.querySelector<HTMLElement>(`[data-sight-slot=${was}]`)
+        ?.focus({ preventScroll: true });
     this.options.onOpenChange?.(open);
   }
 
@@ -138,8 +166,8 @@ export class Sight {
 
   private onDown = (event: PointerEvent) => {
     const target = event.target as Node;
-    if (!this.el?.contains(target) && !this.sheet?.of.el.contains(target))
-      this.close();
+    const own = [this.el, this.sheet?.of.el, this.popup?.el];
+    if (!own.some((el) => el?.contains(target))) this.close();
   };
 
   private draw() {
@@ -148,8 +176,8 @@ export class Sight {
       port,
       rect,
       view,
-      left,
-      right,
+      badge,
+      gauge,
       title,
       onOpenDetails,
       avoid = [],
@@ -163,15 +191,39 @@ export class Sight {
     this.g = g;
     const on = this.on();
 
-    const menu = open === "left" ? left : open === "right" ? right : null;
+    const buttons = this.buttons();
+    const menu = open && buttons[open];
     let opened: Child[] = [];
     if (open && menu?.kind === "menu")
       opened = [this.menuView(menu, open, narrow, view)];
-    else if (menu?.kind === "form" && labels.form) {
-      const options = { g, view, narrow, labels: labels.form, form: menu };
+    const words = menu?.kind === "form" && (menu.labels ?? labels.form);
+    if (open && menu?.kind === "form" && words) {
+      const options = { g, view, narrow, labels: words, form: menu, from: open };
       this.form ??= new SightFormPanel(options, () => this.draw());
       opened = this.form.view(options);
     }
+    const wire = this.showPopup(buttons, g, view, narrow);
+    if (wire)
+      opened = [
+        h(
+          "svg",
+          {
+            key: "popup-wire",
+            class: "sight-wires",
+            "aria-hidden": "true",
+            leave: SIGHT_MENU_LEAVE_MS,
+          },
+          [
+            h("path", {
+              class: "sight-wire",
+              d: wire,
+              style: { "--len": 600, "--d": "0ms" },
+            }),
+          ],
+        ),
+      ];
+
+    const mark = g.ring && !port && badge ? badgePlace(g) : null;
 
     const written: LeaderOptions | null =
       title?.name && !port && !open
@@ -180,7 +232,25 @@ export class Sight {
             view,
             title,
             narrow,
-            avoid: [...avoid, ...covers],
+            avoid: [
+              ...avoid,
+              ...covers,
+              // About as wide as it is; its text is not measured.
+              ...(mark && badge
+                ? [
+                    {
+                      x: mark.x,
+                      y: mark.y - BADGE_HEIGHT / 2,
+                      w: Math.min(20 + 12 * badge.text.length, 140),
+                      h: BADGE_HEIGHT,
+                    },
+                  ]
+                : []),
+            ],
+            clear: Math.max(
+              buttons.top ? g.r + g.size / 2 + 2 : 0,
+              gauge ? g.arc + GAUGE_OUT + 6 : 0,
+            ),
             detailsLabel: labels.details,
             onDetails: onOpenDetails,
           }
@@ -225,8 +295,25 @@ export class Sight {
               },
               null,
             ),
-          right && this.buttonView(right, "right"),
-          left && this.buttonView(left, "left"),
+          g.ring && gauge && gaugeView(g, gauge),
+          mark &&
+            badge &&
+            h(
+              "div",
+              {
+                key: "badge",
+                class: `sight-badge${badge.state ? ` sight-${badge.state}` : ""}`,
+                role: badge.label ? "img" : null,
+                "aria-label": badge.label,
+                title: badge.label,
+                style: { left: mark.x, top: mark.y - BADGE_HEIGHT / 2 },
+              },
+              [badge.text],
+            ),
+          ...SLOTS.map((slot) => {
+            const button = buttons[slot];
+            return button && this.buttonView(button, slot);
+          }),
           ...(narrow ? [] : opened),
         ],
       ),
@@ -250,6 +337,35 @@ export class Sight {
     this.drawSheet(narrow ? opened : []);
     this.glide(on, g);
     if (this.decoration) decorate?.(this.decoration, g, open);
+  }
+
+  /** The buttons there are; a port's ring has room for two. */
+  private buttons(): Partial<Record<SightSlot, SightButton | null>> {
+    const { left, right, top, bottom, port } = this.options;
+    return port ? { left, right } : { left, right, top, bottom };
+  }
+
+  /** Shows the popup that is open, and no other; its wire, if it has one. */
+  private showPopup(
+    buttons: Partial<Record<SightSlot, SightButton | null>>,
+    g: SightGeometry,
+    view: { w: number; h: number },
+    narrow: boolean,
+  ): string | null {
+    const { open } = this;
+    const on = open && buttons[open];
+    const el = on?.kind === "popup" ? on.el : null;
+    if (this.popup && (this.popup.el !== el || this.popup.narrow !== narrow)) {
+      this.popup.close();
+      this.popup = null;
+    }
+    for (const button of Object.values(buttons))
+      if (button?.kind === "popup" && button.el !== el) hidePopup(button.el);
+    if (!open || !el) return null;
+    this.popup ??= new SightPopupPanel(el, on!.label, narrow, () =>
+      this.draw(),
+    );
+    return this.popup.place(g, view, open);
   }
 
   private drawSheet(content: Child[]) {
@@ -281,25 +397,28 @@ export class Sight {
     );
   }
 
-  private buttonView(
-    button: SightAction | SightForm | SightMenu,
-    side: "left" | "right",
-  ): VNode {
+  private buttonView(button: SightButton, side: SightSlot): VNode {
     const { size } = this.g;
     const at = this.g[side];
     const open = this.open === side;
     const icon = Math.round(size * 0.6);
+    const on = button.kind === "toggle" && button.pressed;
     return h(
       "button",
       {
         ...button.data,
         key: side,
         type: "button",
-        class: `sight-button${open ? " sight-button-open" : ""}`,
+        "data-sight-slot": side,
+        class: `sight-button${open ? " sight-button-open" : ""}${on ? " sight-button-on" : ""}`,
         "aria-label": button.label,
         title: button.label,
-        "aria-haspopup": "true",
-        "aria-expanded": open,
+        ...(button.kind === "toggle"
+          ? { "aria-pressed": on }
+          : {
+              "aria-haspopup": button.kind === "popup" ? "dialog" : "true",
+              "aria-expanded": open,
+            }),
         style: {
           left: at.x - size / 2,
           top: at.y - size / 2,
@@ -309,7 +428,9 @@ export class Sight {
         onclick:
           button.kind === "action"
             ? () => button.onClick()
-            : () => this.setOpen(this.open === side ? null : side),
+            : button.kind === "toggle"
+              ? () => button.onToggle(!button.pressed)
+              : () => this.setOpen(this.open === side ? null : side),
       },
       [
         h(
@@ -330,7 +451,7 @@ export class Sight {
   /** A menu wired to its button (on a phone, in a sheet from the bottom). */
   private menuView(
     menu: SightMenu,
-    side: "left" | "right",
+    side: SightSlot,
     narrow: boolean,
     view: { w: number; h: number },
   ): VNode {
@@ -347,7 +468,7 @@ export class Sight {
       onkeydown: moveInMenu,
       mount: (el: Element) =>
         el
-          .querySelector<HTMLElement>("[role=menuitem]")
+          .querySelector<HTMLElement>("[role=menuitem]:enabled")
           ?.focus({ preventScroll: true }),
     };
     if (narrow)
@@ -362,7 +483,8 @@ export class Sight {
               type: "button",
               role: "menuitem",
               "aria-label": item.label,
-              class: "sight-sheet-item",
+              class: `sight-sheet-item${item.danger ? " sight-danger" : ""}`,
+              disabled: item.disabled,
               onclick: () => pick(item.key),
             },
             [
@@ -376,7 +498,10 @@ export class Sight {
         ),
       ]);
 
-    const rail = railLayout(g.right, g.left, g.size, items.length, view, side);
+    const rail =
+      side === "top" || side === "bottom"
+        ? railColumn(g, side, items.length, view)
+        : railLayout(g.right, g.left, g.size, items.length, view, side);
     return h(
       "div",
       // Closed, it goes as it came, backwards.
@@ -404,7 +529,8 @@ export class Sight {
               role: "menuitem",
               "aria-label": item.label,
               title: item.countLabel,
-              class: `sight-chip${rail.side === "left" ? " sight-chip-left" : ""}`,
+              class: `sight-chip${rail.side === "left" ? " sight-chip-left" : ""}${item.danger ? " sight-danger" : ""}`,
+              disabled: item.disabled,
               style: { left: spot.x, top: spot.y, "--d": `${80 + i * 18}ms` },
               onclick: () => pick(item.key),
             },
@@ -427,7 +553,7 @@ function moveInMenu(event: KeyboardEvent) {
   event.preventDefault();
   const buttons = [
     ...(event.currentTarget as Element).querySelectorAll<HTMLElement>(
-      "[role=menuitem]",
+      "[role=menuitem]:enabled",
     ),
   ];
   const at = buttons.indexOf(document.activeElement as HTMLElement);
@@ -435,6 +561,35 @@ function moveInMenu(event: KeyboardEvent) {
     (at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
     buttons.length;
   buttons[next]?.focus();
+}
+
+/** The gauge goes along the arc, outside it, from where the arc starts. */
+const GAUGE_OUT = 13;
+
+function gaugeView(g: SightGeometry, { value, label, state }: SightGauge) {
+  const v = Math.min(Math.max(value, 0), 1);
+  const d = arcPath(g.cx, g.cy, g.arc + GAUGE_OUT);
+  return h(
+    "svg",
+    {
+      key: "gauge",
+      class: `sight-gauge${state ? ` sight-${state}` : ""}`,
+      role: "meter",
+      "aria-label": label,
+      "aria-valuemin": 0,
+      "aria-valuemax": 100,
+      "aria-valuenow": Math.round(v * 100),
+    },
+    [
+      h("path", { class: "sight-gauge-track", d }),
+      h("path", {
+        class: "sight-gauge-value",
+        d,
+        pathLength: 1,
+        style: { "stroke-dasharray": `${v} 1` },
+      }),
+    ],
+  );
 }
 
 function ringView(g: SightGeometry): VNode {

@@ -48,7 +48,20 @@ diagram.addEventListener("miralume-pick", (event) => {
 });
 ```
 
-照準は `for` の要素を囲み、動いても追いかけます。部品を置く場所（スロット）は `left`、`right`、`leader`（引き出し線）です。ビルドをしないページで動く例は [examples/elements.html](examples/elements.html) に、タグと属性の一覧はマニュアルにあります。
+照準は `for` の要素を囲み、動いても追いかけます。
+
+部品を置く場所（スロット）は 7 つです。
+
+| スロット | 入る部品 |
+| --- | --- |
+| `left`、`right`、`top`、`bottom` | `miralume-button`、`miralume-toggle`、`miralume-menu`、`miralume-form`、`miralume-popup`（自由に HTML を書ける小窓） |
+| `leader` | `miralume-title`（名前、説明、詳細ボタン） |
+| `corner` | `miralume-badge`（短い文字か数） |
+| `ring` | `miralume-gauge`（割合） |
+
+`<miralume-dock side="right">` は、図の端に浮かぶ、タブの付いたパネルです。照準の部品に `opens="タブの名前"` を書くと、押したときに開きます。
+
+ビルドをしないページで動く例は [examples/elements.html](examples/elements.html) に、タグと属性の一覧はマニュアルにあります。
 
 ### 素の JavaScript
 
@@ -85,8 +98,8 @@ sight.destroy(); // 消える動きをしてから、いなくなる
 ビルドをしないページでは、1 つのファイルを読み込むと `miralume.Sight` のように使えます。動く例は [examples/plain.html](examples/plain.html) にあります。
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.3/styles.css" />
-<script src="https://cdn.jsdelivr.net/npm/miralume@0.3/dist/miralume.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/miralume@0.4/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/miralume@0.4/dist/miralume.min.js"></script>
 ```
 
 ### React
@@ -121,7 +134,7 @@ import "miralume/styles.css";
 
 | 部品 | 内容 | 素の JS | React |
 | --- | --- | --- | --- |
-| `Sight` | 照準。左右のボタンに操作・メニュー・フォームを割り当てる。名前と説明の引き出し線も描く | ○ | ○ |
+| `Sight` | 照準。上下左右のボタンに操作・切り替え・メニュー・フォーム・小窓を割り当てる。引き出し線、バッジ、ゲージも描く | ○ | ○ |
 | `Sheet`、`Drum` | スマホで下から出るシート、回して選ぶ型の一覧 | ○ | ○ |
 | `HudFrame` | 角を切った枠 | ○ | ○ |
 | `HudSheet` | 枠の付いた、下から出るシートの中身 | `Sheet` に含む | ○ |

@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 export function Plain({
   markup,
   start,
+  tall = false,
 }: {
+  tall?: boolean;
   markup: string;
   start: (canvas: HTMLElement) => (() => void) | void;
 }) {
@@ -15,5 +17,5 @@ export function Plain({
     const stop = start(canvas);
     return () => stop?.();
   }, [markup, start]);
-  return <div ref={ref} className="canvas plain" />;
+  return <div ref={ref} className={`canvas plain${tall ? " tall" : ""}`} />;
 }

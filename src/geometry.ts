@@ -17,7 +17,13 @@ export type SightGeometry = {
   right: { x: number; y: number };
   /** The middle of the button that adds attributes. */
   left: { x: number; y: number };
+  /** The middles of the buttons above and below. */
+  top: { x: number; y: number };
+  bottom: { x: number; y: number };
 };
+
+/** The slots of the sight's buttons. */
+export type SightSlot = "left" | "right" | "top" | "bottom";
 
 /** The ring is never smaller than this, so that the buttons on it stay
  * clear of a small node. */
@@ -57,7 +63,13 @@ export function sightGeometry(
         y = a.y - half - EDGE;
     return { x: p.x, y };
   };
-  return { ...g, right: clear(g.right), left: clear(g.left) };
+  return {
+    ...g,
+    right: clear(g.right),
+    left: clear(g.left),
+    top: clear(g.top),
+    bottom: clear(g.bottom),
+  };
 }
 
 function placeSight(
@@ -75,6 +87,12 @@ function placeSight(
   const arc = r + ARC_GAP;
   const ring =
     view.w <= 0 || view.h <= 0 || (2 * arc <= view.w && 2 * arc <= view.h);
+  const half = size / 2 + EDGE;
+  const clamp = (v: number, lo: number, hi: number) =>
+    Math.min(Math.max(v, lo), Math.max(lo, hi));
+  // By the canvas's upper or lower edge, the button there comes onto it.
+  const reach = (y: number) =>
+    view.h > 0 && cy >= 0 && cy <= view.h ? clamp(y, half, view.h - half) : y;
   if (ring)
     return {
       cx,
@@ -85,11 +103,11 @@ function placeSight(
       size,
       right: { x: cx + r, y: cy },
       left: { x: cx - r, y: cy },
+      top: { x: cx, y: reach(cy - r) },
+      bottom: { x: cx, y: reach(cy + r) },
     };
-  const half = size / 2 + EDGE;
-  const clamp = (v: number, lo: number, hi: number) =>
-    Math.min(Math.max(v, lo), Math.max(lo, hi));
   const y = clamp(cy, half, view.h - half);
+  const x = clamp(cx, half, view.w - half);
   return {
     cx,
     cy,
@@ -99,6 +117,8 @@ function placeSight(
     size,
     right: { x: clamp(cx + r, half, view.w - half), y },
     left: { x: clamp(cx - r, half, view.w - half), y },
+    top: { x, y: clamp(cy - r, half, view.h - half) },
+    bottom: { x, y: clamp(cy + r, half, view.h - half) },
   };
 }
 
@@ -180,69 +200,177 @@ export function railLayout(
   return { side: chosen, items };
 }
 
-/** Where a panel of `size` wired to the left button goes: left of the
- * ring, else right of it, else below or above it, else wherever it is
+/** As `railLayout`, for the button above or below the ring: the bus goes on
+ * straight out of it, the items on its right, or its left. With no room for
+ * them there, they are beside the ring, wired round it. */
+export function railColumn(
+  g: SightGeometry,
+  slot: "top" | "bottom",
+  count: number,
+  view: { w: number; h: number },
+): { side: "right" | "left"; items: RailItem[] } {
+  const up = slot === "top";
+  const v = up ? -1 : 1;
+  const button = g[slot];
+  const start = button.y + (v * g.size) / 2;
+  const first = start + v * TRUNK;
+  const last = first + v * (count - 1) * RAIL_STEP;
+  const known = view.w > 0 && view.h > 0;
+  const fits = !known || (last >= 24 && last <= view.h - 24);
+  const reach = BRANCH + CHIP;
+  if (!fits) {
+    const rail = railLayout(g.right, g.left, g.size, count, view);
+    const beside = g[rail.side];
+    const dir = rail.side === "right" ? 1 : -1;
+    const bus = beside.x + dir * (g.size / 2 + TRUNK);
+    // Out of the arc, but not off the canvas.
+    const around = Math.min(
+      Math.max(g.cy + v * (g.arc + 12), 4),
+      Math.max(4, view.h - 4),
+    );
+    return {
+      side: rail.side,
+      items: rail.items.map(({ x, y }) => ({
+        x,
+        y,
+        path: `M${round(button.x)} ${round(start)}V${round(around)}H${round(bus)}V${y}H${x}`,
+        length: Math.round(
+          Math.abs(around - start) +
+            Math.abs(bus - button.x) +
+            Math.abs(y - around) +
+            BRANCH,
+        ),
+      })),
+    };
+  }
+  const side =
+    !known || button.x + reach <= view.w || button.x - reach < 0
+      ? "right"
+      : "left";
+  const end = button.x + (side === "right" ? BRANCH : -BRANCH);
+  return {
+    side,
+    // Read down, whichever way the bus goes.
+    items: Array.from({ length: count }, (_, i) => {
+      const y = up ? last + i * RAIL_STEP : first + i * RAIL_STEP;
+      return {
+        x: round(end),
+        y: round(y),
+        path: `M${round(button.x)} ${round(start)}V${round(y)}H${round(end)}`,
+        length: Math.round(Math.abs(y - start) + BRANCH),
+      };
+    }),
+  };
+}
+
+type PanelSide = "left" | "right" | "below" | "above";
+
+/** Where a panel goes first, by the button it is wired to. */
+const PANEL_SIDES: Record<SightSlot, PanelSide[]> = {
+  left: ["left", "right", "below", "above"],
+  right: ["right", "left", "below", "above"],
+  top: ["above", "right", "left", "below"],
+  bottom: ["below", "right", "left", "above"],
+};
+
+/** Where a panel of `size` wired to the button at `from` goes: on that side
+ * of the ring, else on another where it fits, else wherever it is
  * most on the canvas. `x`, `y` are its top left; `wire` runs from the
  * button to the panel at right angles. */
 export function panelPlace(
   g: SightGeometry,
   size: { w: number; h: number },
   view: { w: number; h: number },
-): {
-  side: "left" | "right" | "below" | "above";
-  x: number;
-  y: number;
-  wire: string;
-} {
+  from: SightSlot = "left",
+): { side: PanelSide; x: number; y: number; wire: string } {
   const gap = 30;
   const half = g.size / 2;
   const known = view.w > 0 && view.h > 0;
-  const clampX = (x: number) =>
-    known
-      ? Math.min(Math.max(x, EDGE), Math.max(EDGE, view.w - size.w - EDGE))
-      : x;
-  const clampY = (y: number) =>
-    known
-      ? Math.min(Math.max(y, EDGE), Math.max(EDGE, view.h - size.h - EDGE))
-      : y;
-  const level = clampY(g.left.y - size.h / 2);
-  const mid = level + size.h / 2;
-  const leftX = g.left.x - half - gap - size.w;
-  const rightX = g.right.x + half + gap;
+  const within = (v: number, size: number, room: number) =>
+    known ? Math.min(Math.max(v, EDGE), Math.max(EDGE, room - size - EDGE)) : v;
+  const fits = (v: number, size: number, room: number) =>
+    !known || (v >= EDGE && v + size <= room - EDGE);
   const outer = g.arc + 12;
-  const belowY = g.cy + outer;
-  const aboveY = g.cy - outer - size.h;
-  const fitsX = (x: number) =>
-    !known || (x >= EDGE && x + size.w <= view.w - EDGE);
-  const fitsY = (y: number) =>
-    !known || (y >= EDGE && y + size.h <= view.h - EDGE);
-  const r = (v: number) => round(v);
-  if (fitsX(leftX)) {
-    const end = leftX + size.w;
+  const at = {
+    left: g.left.x - half - gap - size.w,
+    right: g.right.x + half + gap,
+    below: g.cy + outer,
+    above: g.cy - outer - size.h,
+  };
+  const beside = (side: PanelSide) => side === "left" || side === "right";
+  const level = beside(from as PanelSide) ? g[from].y : g.cy;
+  const y = within(level - size.h / 2, size.h, view.h);
+  const x = within(g.cx - size.w / 2, size.w, view.w);
+  const side =
+    PANEL_SIDES[from].find((s) =>
+      beside(s) ? fits(at[s], size.w, view.w) : fits(at[s], size.h, view.h),
+    ) ?? (from === "top" ? "above" : "below");
+  const r = round;
+  const button = g[from];
+  if (side === "left" || side === "right") {
+    const s = side === "left" ? -1 : 1;
+    const left = at[side];
+    /** The panel's edge toward the ring. */
+    const edge = side === "left" ? left + size.w : left;
+    const mid = y + size.h / 2;
+    const turn = edge - (s * gap) / 2;
+    if (from === "left" || from === "right") {
+      // Wired out of the button on the panel's own side.
+      const out = g[side];
+      return {
+        side,
+        x: r(left),
+        y: r(y),
+        wire: `M${r(out.x + s * half)} ${r(out.y)}H${r(turn)}V${r(mid)}H${r(edge)}`,
+      };
+    }
+    const v = from === "top" ? -1 : 1;
     return {
-      side: "left",
-      x: r(leftX),
-      y: r(level),
-      wire: `M${r(g.left.x - half)} ${r(g.left.y)}H${r(end + gap / 2)}V${r(mid)}H${r(end)}`,
+      side,
+      x: r(left),
+      y: r(y),
+      wire: `M${r(button.x)} ${r(button.y + v * half)}V${r(g.cy + v * outer)}H${r(turn)}V${r(mid)}H${r(edge)}`,
     };
   }
-  if (fitsX(rightX)) {
+  const down = side === "below";
+  const top = within(at[side], size.h, view.h);
+  const edge = down ? top : top + size.h;
+  if (from === "top" || from === "bottom") {
+    const v = from === "top" ? -1 : 1;
+    const start = `M${r(button.x)} ${r(button.y + v * half)}`;
+    const straight = (from === "bottom") === down;
     return {
-      side: "right",
-      x: r(rightX),
-      y: r(level),
-      wire: `M${r(g.right.x + half)} ${r(g.right.y)}H${r(rightX - gap / 2)}V${r(mid)}H${r(rightX)}`,
+      side,
+      x: r(x),
+      y: r(top),
+      wire: straight
+        ? `${start}V${r(edge)}`
+        : // To the other side, round the ring.
+          `${start}V${r(g.cy + v * outer)}H${r(g.left.x - half - 12)}V${r(top + size.h / 2)}H${r(x)}`,
     };
   }
-  const x = clampX(g.cx - size.w / 2);
-  const down = fitsY(belowY) || !fitsY(aboveY);
-  const y = down ? clampY(belowY) : clampY(aboveY);
-  const edge = down ? y : y + size.h;
+  // Out of the button, round the ring, into the panel's edge.
+  const s = from === "left" ? -1 : 1;
+  const turn =
+    from === "left"
+      ? Math.min(button.x - half - 12, x + 20)
+      : Math.max(button.x + half + 12, x + size.w - 20);
   return {
-    side: down ? "below" : "above",
+    side,
     x: r(x),
-    y: r(y),
-    // Out of the left button, round the ring, into the panel's edge.
-    wire: `M${r(g.left.x - half)} ${r(g.left.y)}H${r(Math.min(g.left.x - half - 12, x + 20))}V${r(edge)}`,
+    y: r(top),
+    wire: `M${r(button.x + s * half)} ${r(button.y)}H${r(turn)}V${r(edge)}`,
+  };
+}
+
+/** Where the badge starts, at the arc's opening (from 10 to 100 degrees):
+ * clear of the buttons beside it and below. */
+const BADGE_AT = (50 * Math.PI) / 180;
+export const BADGE_HEIGHT = 24;
+
+export function badgePlace(g: SightGeometry): { x: number; y: number } {
+  return {
+    x: round(g.cx + Math.cos(BADGE_AT) * g.arc - BADGE_HEIGHT / 2),
+    y: round(g.cy + Math.sin(BADGE_AT) * g.arc),
   };
 }

@@ -4,7 +4,7 @@ import "./elements.ts";
 
 /** Puts `html` in a canvas of 1000 by 800 with two nodes, a and b. */
 function page(html: string) {
-  document.body.innerHTML = `<style>miralume-form { display: none }</style>
+  document.body.innerHTML = `<style>miralume-form, miralume-menu { display: none }</style>
     <div id="canvas" style="position: relative">
     <div id="a"></div><div id="b"></div>${html}</div>`;
   const canvas = document.getElementById("canvas")!;
@@ -167,15 +167,90 @@ test("moved within the page, it is drawn again", async () => {
 test("a part where it does not go is told, and left out", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   page(`<miralume-sight for="a">
-    <miralume-form slot="right" label="F"></miralume-form>
+    <miralume-form slot="ring" label="F"></miralume-form>
     <miralume-button slot="left" label="One"></miralume-button>
     <miralume-button slot="left" label="Two"></miralume-button>
   </miralume-sight>`);
   await frame();
   expect(warn.mock.calls.flat()).toEqual([
-    'miralume: <miralume-form> does not go in the slot "right"',
+    'miralume: <miralume-form> does not go in the slot "ring"',
     'miralume: the slot "left" takes one part',
   ]);
   expect(screen.getAllByRole("button")).toHaveLength(1);
   warn.mockRestore();
+});
+
+test("above and below: a toggle, and a popup of the page's own", async () => {
+  const user = userEvent.setup();
+  const { events } = page(`<miralume-sight for="a">
+    <miralume-toggle slot="top" label="Pin" value="pin"></miralume-toggle>
+    <miralume-popup slot="bottom" label="Settings"><input id="size"></miralume-popup>
+  </miralume-sight>`);
+  await frame();
+  const pin = screen.getByRole("button", { name: "Pin" });
+  expect(pin).toHaveAttribute("aria-pressed", "false");
+  await user.click(pin);
+  await frame();
+  expect(pin).toHaveAttribute("aria-pressed", "true");
+  expect(events).toEqual([
+    ["pick", { slot: "top", value: "pin", pressed: true, target: el("a") }],
+  ]);
+  const popup = el("size").parentElement!;
+  expect(popup).not.toBeVisible();
+  const settings = screen.getByRole("button", { name: "Settings" });
+  await user.click(settings);
+  expect(popup).toBeVisible();
+  expect(el("size")).toHaveFocus();
+  await user.keyboard("12");
+  put("a", 320);
+  await frame();
+  expect(el("size")).toHaveFocus();
+  // Pressed in it, it stays; Escape closes it.
+  await user.click(popup);
+  expect(popup).not.toHaveClass("leaving");
+  await user.click(el("size"));
+  await user.keyboard("{Escape}");
+  expect(popup).toHaveClass("leaving");
+  expect(settings).toHaveFocus();
+  await vi.waitFor(() => expect(popup).not.toBeVisible());
+  expect(el("size")).toHaveValue("12");
+});
+
+test("a badge and a gauge say how it is", async () => {
+  const { sight } = page(`<miralume-sight for="a">
+    <miralume-badge slot="corner" state="error" label="2 errors">2</miralume-badge>
+    <miralume-gauge slot="ring" value="0.68" label="Load"></miralume-gauge>
+  </miralume-sight>`);
+  await frame();
+  expect(screen.getByRole("img", { name: "2 errors" })).toHaveClass(
+    "sight-error",
+  );
+  const load = screen.getByRole("meter", { name: "Load" });
+  expect(load).toHaveAttribute("aria-valuenow", "68");
+  sight.querySelector("miralume-gauge")!.setAttribute("value", "1.4");
+  sight.querySelector("miralume-badge")!.textContent = "";
+  await frame();
+  expect(load).toHaveAttribute("aria-valuenow", "100");
+  expect(screen.queryByRole("img")).toBeNull();
+});
+
+test("an item not to be picked is passed over", async () => {
+  const user = userEvent.setup();
+  page(`<miralume-sight for="a"><miralume-menu slot="top" label="Do">
+    <button value="a" disabled>a</button><button value="b">b</button>
+    <button value="c" data-danger>c</button></miralume-menu></miralume-sight>`);
+  await frame();
+  await user.click(screen.getByRole("button", { name: "Do" }));
+  expect(screen.getByRole("menuitem", { name: "b" })).toHaveFocus();
+  await user.keyboard("{ArrowUp}");
+  expect(screen.getByRole("menuitem", { name: "c" })).toHaveFocus();
+});
+
+test("a small sight has two buttons at most", async () => {
+  page(`<miralume-sight for="a" small>
+    <miralume-button slot="left" label="L"></miralume-button>
+    <miralume-button slot="top" label="T"></miralume-button>
+  </miralume-sight>`);
+  await frame();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });
